@@ -30,3 +30,20 @@
  #purchase .payment{margin:10px 0;padding:8px}
  #purchase h2{font-size:20px;margin:4px 0}
 }
+
+#overlay[data-mode=shop] .perkHead{display:flex;width:100%;align-items:center;justify-content:space-between;margin-bottom:3px}
+#overlay[data-mode=shop] .perkHead small{font-size:12px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.perkIcon{display:block;width:40px;height:40px;padding:5px;border-radius:11px;background:#0b1826;background:color-mix(in srgb,currentColor 10%,#081624);border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+#overlay[data-mode=shop] .weaponCard{isolation:isolate;overflow:hidden}
+#overlay[data-mode=shop] canvas.weaponModel{position:static;display:block;width:100%;height:auto;aspect-ratio:2;max-height:204px;object-fit:contain;touch-action:pan-y;cursor:grab;border-radius:9px;background:radial-gradient(ellipse at 52% 55%,#5f7c92aa,transparent 71%),linear-gradient(135deg,#20394e,#0c1926);box-shadow:inset 0 0 0 1px #98ceff22}
+#overlay[data-mode=shop] canvas.weaponModel:active{cursor:grabbing}
+#overlay[data-mode=shop] .weaponCard.equipped .weaponModel{background:radial-gradient(ellipse at 52% 55%,#56999999,transparent 73%),#0e242e}
+#overlay[data-mode=shop] .weaponCard b{margin:8px 0 3px}
+#overlay[data-mode=shop] .weaponCard>span:not(.priceBadge){padding-bottom:6px}
+#overlay[data-mode=shop] .weaponCard strong{color:#61f3d9}
+@media(max-width:680px){
+ .perkIcon{width:34px;height:34px;padding:4px;border-radius:9px}
+ #overlay[data-mode=shop] .perkHead{margin-bottom:0}
+ #overlay[data-mode=shop] .weaponCard{padding:8px}
+ #overlay[data-mode=shop] .weaponCard>span:not(.priceBadge){font-size:12px}
+}

@@ -135,7 +135,7 @@ function shop(){
    const n=profile[id],done=n===max,cost=upgradeCost(id)
    const change=format(n)+(done?'':' → '+format(n+1))
    const footer=done?'<strong>Максимум</strong>':priceBadge(cost)
-   actions.push(['<small>'+n+' / '+max+'</small><b>'+name+'</b><span>'+change+'</span><div class="perkFoot"><i style="--pct:'+100*n/max+'%"></i>'+footer+'</div>',
+   actions.push(['<div class="perkHead">'+perkIcon(id)+'<small>'+n+' / '+max+'</small></div><b>'+name+'</b><span>'+change+'</span><div class="perkFoot"><i style="--pct:'+100*n/max+'%"></i>'+footer+'</div>',
     e=>confirmPurchase(id,name,change+'<br>'+bonus,cost,e),'card perk '+id+(profile.credits<cost?' short':''),done])
   }
  }else{
@@ -144,11 +144,16 @@ function shop(){
    const equipped=(guns?profile.gun:profile.ammo)===id,locked=!(guns?profile.unlocked:profile.rounds).includes(id)
    const [name,cost,info]=guns?[v.name,v.price,v.info]:v
    const footer=locked?priceBadge(cost):'<strong>'+(equipped?'Выбрано':'Взять')+'</strong>'
-   actions.push(['<small>'+(guns?'ОРУЖИЕ':'БОЕПРИПАСЫ')+'</small><b>'+name+'</b><span>'+info+'</span>'+footer,
-    e=>locked?confirmPurchase(id,name,info,cost,e):buy(id),'card gun'+(equipped?' equipped':locked&&profile.credits<cost?' short':''),equipped])
+   const art=guns?'<canvas class="weaponModel" width="840" height="420" data-weapon="'+id+'" aria-hidden="true"></canvas>':'<small>БОЕПРИПАСЫ</small>'
+   actions.push([art+'<b>'+name+'</b><span>'+info+'</span>'+footer,
+    e=>locked?confirmPurchase(id,name,info,cost,e):!equipped&&buy(id),'card gun'+(guns?' weaponCard':'')+(equipped?' equipped':locked&&profile.credits<cost?' short':''),equipped&&!guns])
   }
  }
  actions.push(['В меню',menu,'alt'],['Выбрать карту',districtMenu])
  panel('shop','Баланс '+profile.credits.toLocaleString('ru-RU')+(temporary?' · Только на эту сессию':'')+'　 /　 '+weapons[profile.gun].name+' · '+ammoTypes[profile.ammo][0], 'Арсенал',
 'Выбери карточку и нажми «Купить».',actions)
+ if(tab==='guns'){
+  $('p').textContent='Проведи по модели, чтобы повернуть. Нажми на карточку, чтобы выбрать оружие.'
+  mountShopModels()
+ }
 }
