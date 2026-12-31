@@ -166,7 +166,7 @@ function createBosses(T,scene,camera,officer,crowd){
   }
   if(id!==2)crowd.put(id===1?1:2,bx,bz,id===0&&t<2.14?Math.PI:Math.atan2(hz,hx-bx),size,pose,{look:0})
   crowd.end()
-  for(const b of [rock,sparks,mist])b.instanceMatrix.needsUpdate=b.instanceColor.needsUpdate=true
+  for(const b of [rock,sparks,mist])uploadBatch(b)
  }
  function setSites(list){
   list.forEach(([x,z],i)=>{zones[i]=[x,z];uniforms.sites.value[i].set(x,z)})

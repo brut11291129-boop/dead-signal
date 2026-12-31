@@ -160,7 +160,7 @@ function createEffects(T,scene,camera){
     patch(v,10,10,color,fade*(1-f))
    }
   }
-  for(const batch of [lines,halos])batch.instanceMatrix.needsUpdate=batch.instanceColor.needsUpdate=true
+  for(const batch of [lines,halos])uploadBatch(batch)
   for(let i=n;i<pool.length;i++)pool[i].visible=false
  }
 }

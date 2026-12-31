@@ -2,6 +2,17 @@
 // One instance batch per silhouette. Rows in the texture contain the Blender skin
 // matrices for a single pose. This keeps the cost of animating the horde off the CPU.
 const FALL_LIMIT=96
+// Instances are packed from zero every frame. Discard pending ranges on hidden batches.
+function uploadPrefix(attribute,count){
+ if(!attribute||!count)return
+ attribute.clearUpdateRanges()
+ attribute.addUpdateRange(0,count*attribute.itemSize)
+ attribute.needsUpdate=true
+}
+function uploadBatch(mesh){
+ uploadPrefix(mesh.instanceMatrix,mesh.count)
+ uploadPrefix(mesh.instanceColor,mesh.count)
+}
 function impactAmount(e){
  const u=Math.min(1,(e.impactAge??1)/.24)
  const pulse=u<.22?Math.sin(u/.22*Math.PI/2):Math.pow((1-u)/.78,2)
@@ -61,8 +72,38 @@ function buildInfected(T,scene,variants=[]){
    if(!pool.length)pool.push(type)
   }
  },console.error)
+ // Bound each joint's influenced vertices, then transform the boxes at each pose.
+ // Blended poses stay inside the union of their endpoint bounds.
+ function poseBounds(geom,palette,boneCount){
+  const {position,skinWeight,skinIndex}=geom.attributes
+  const boxes=Array.from({length:boneCount},()=>new T.Box3())
+  const p=new T.Vector3(),m=new T.Matrix4(),box=new T.Box3()
+  for(let i=0;i<position.count;i++){
+   p.fromBufferAttribute(position,i)
+   boxes[skinIndex.getX(i)].expandByPoint(p)
+   if(skinWeight.getY(i)>0)boxes[skinIndex.getY(i)].expandByPoint(p)
+  }
+  const limits=[]
+  for(let f=0;f<92;f++){
+   let radius=0,lo=0,hi=0
+   for(let j=0;j<boneCount;j++){
+    if(boxes[j].isEmpty())continue
+    box.copy(boxes[j]).applyMatrix4(m.fromArray(palette,(f*boneCount+j)*16))
+    const dx=Math.max(-box.min.x,box.max.x),dz=Math.max(-box.min.z,box.max.z)
+    radius=Math.max(radius,Math.sqrt(dx*dx+dz*dz))
+    lo=Math.min(lo,box.min.y);hi=Math.max(hi,box.max.y)
+   }
+   limits.push({radius,lo,hi})
+  }
+  return limits
+ }
  function makeBatch(name,geom,mat,palette,boneCount,original){
-   const tex=new T.DataTexture(palette,4*boneCount,92,T.RGBAFormat,T.FloatType)
+   // Affine bone matrices have a constant last row. Store three RGBA texels per bone.
+   const rows=new Float32Array(92*boneCount*12)
+   for(let i=0,k=0;i<palette.length;i+=16){
+    for(let r=0;r<3;r++)for(let c=0;c<16;c+=4)rows[k++]=palette[i+r+c]
+   }
+   const tex=new T.DataTexture(rows,3*boneCount,92,T.RGBAFormat,T.FloatType)
    tex.needsUpdate=true
 
    const frame=new T.InstancedBufferAttribute(new Float32Array(400+FALL_LIMIT),1)
@@ -70,6 +111,7 @@ function buildInfected(T,scene,variants=[]){
    geom.setAttribute('reaction',new T.InstancedBufferAttribute(new Float32Array((400+FALL_LIMIT)*4),4))
    const batch=new T.InstancedMesh(geom,mat,400+FALL_LIMIT)
    batch.name=name
+   batch.userData.limits=poseBounds(geom,palette,boneCount)
    batch.frustumCulled=false
    batch.count=0
    batch.castShadow=batch.receiveShadow=true
@@ -94,12 +136,12 @@ function buildInfected(T,scene,variants=[]){
       attribute vec4 reaction;
       varying float dissolve;
       mat4 jointAt(int x,int y){
-       return mat4(texelFetch(bonesAtlas,ivec2(x,y),0),texelFetch(bonesAtlas,ivec2(x+1,y),0),
-                   texelFetch(bonesAtlas,ivec2(x+2,y),0),texelFetch(bonesAtlas,ivec2(x+3,y),0));
+       return transpose(mat4(texelFetch(bonesAtlas,ivec2(x,y),0),texelFetch(bonesAtlas,ivec2(x+1,y),0),
+                   texelFetch(bonesAtlas,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));
       }
       mat4 poseAt(int y){
-       mat4 skin=jointAt(int(skinIndex.x)*4,y)*skinWeight.x;
-       if(skinWeight.y>0.)skin+=jointAt(int(skinIndex.y)*4,y)*skinWeight.y;
+       mat4 skin=jointAt(int(skinIndex.x)*3,y)*skinWeight.x;
+       if(skinWeight.y>0.)skin+=jointAt(int(skinIndex.y)*3,y)*skinWeight.y;
        return skin;
       }
      `+shader.vertexShader.replace('void main() {',`void main() {
@@ -130,19 +172,31 @@ function buildInfected(T,scene,variants=[]){
    scene.add(batch);batches.push(batch)
    return batch
  }
- function begin(){for(const b of batches)b.count=0}
+ let view=null
+ function begin(camera=null){view=camera;for(const b of batches)b.count=0}
  function put(type,x,z,angle,size,frame,e={}){
   if(crowd.mixed&&type!==2){
    const pool=pools[type]
    const pick=pool[(e.look??0)%pool.length]
    if(batches[pick]?.userData.ready)type=pick
   }
-  const b=batches[type],i=b.count++
+  const b=batches[type]
   const fallen=e.fallAge!=null
   const impulse=impactAmount(e)
   const dir=(e.impactAngle??angle+Math.PI)-angle
-  b.geometry.attributes.reaction.setXYZW(i,-Math.sin(dir)*impulse,Math.cos(dir)*impulse,e.startPose??0,fallen?fallFade(e):0)
   if(fallen)frame=61+30*Math.min(1,e.fallAge/fallDuration(e))
+  if(view&&!impulse&&(!fallen||frame>=66)){
+   const row=Math.floor(frame),a=b.userData.limits[row],c=b.userData.limits[Math.min(row+1,91)]
+   if(a&&c){
+    const scale=size*29,r=scale*Math.max(a.radius,c.radius)+2
+    const dy=(z-view.position.z+500)*.866-.5
+    if(Math.abs(x-view.position.x)>view.right+r||
+       dy>view.top+r*.866+scale*Math.max(a.hi,c.hi)*.5||
+       dy< -view.top-r*.866+scale*Math.min(a.lo,c.lo)*.5)return
+   }
+  }
+  const i=b.count++
+  b.geometry.attributes.reaction.setXYZW(i,-Math.sin(dir)*impulse,Math.cos(dir)*impulse,e.startPose??0,fallen?fallFade(e):0)
   dummy.position.set(x,1,z)
   dummy.rotation.y=Math.PI/2-angle
   dummy.scale.setScalar(size*29)
@@ -153,8 +207,9 @@ function buildInfected(T,scene,variants=[]){
  }
  function end(){
   for(const b of batches)if(b.count){
-   b.geometry.attributes.reaction.needsUpdate=true
-   b.instanceMatrix.needsUpdate=b.instanceColor.needsUpdate=b.geometry.attributes.poseFrame.needsUpdate=true
+   uploadBatch(b)
+   uploadPrefix(b.geometry.attributes.reaction,b.count)
+   uploadPrefix(b.geometry.attributes.poseFrame,b.count)
   }
  }
  return crowd

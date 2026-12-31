@@ -147,11 +147,15 @@ function drawWarning(e){
 let density=1,trial=null,nextSurge=0
 const magSize=()=>hero.gun.size+(rank('rate')===3?10:0)+rank('mag')*8
 // Nearby pairs only. Include previous cells that can overlap the largest body.
+const neighborOffsets=[-129,-128,-127,-1,0,1,127,128,129]
+const occupiedCells=new Map(),cellPool=[]
 function separate(){
- const cells=new Map()
+ const cells=occupiedCells
+ cells.clear()
+ let used=0
  for(const e of mobs){
   const key=Math.floor(e.x/72)+128*Math.floor(e.y/72)
-  for(const off of [-129,-128,-127,-1,0,1,127,128,129]){
+  for(const off of neighborOffsets){
    const group=cells.get(key+off)
    if(!group)continue
    for(const z of group){
@@ -162,8 +166,14 @@ function separate(){
     if(!z.big){z.x+=x*force;z.y+=y*force}
    }
   }
-  if(!cells.has(key))cells.set(key,[])
-  cells.get(key).push(e)
+  let bucket=cells.get(key)
+  if(!bucket){
+   bucket=cellPool[used]??(cellPool[used]=[])
+   used++
+   bucket.length=0
+   cells.set(key,bucket)
+  }
+  bucket.push(e)
  }
 }
 

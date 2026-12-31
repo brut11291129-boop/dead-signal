@@ -227,7 +227,7 @@ function pairHit(e,b){
  const v=b.volley
  function burst(key,center,radius,power,burn=0,freeze=0){
   signal('sss',center,1.6,{key,angle:b.a})
-  fx.push({x:center.x,y:center.y,t:.36,max:.36,radius})
+  if(!city)fx.push({x:center.x,y:center.y,t:.36,max:.36,radius})
   if(!freeze)explosions++
   for(const z of mobs){
    if(z.hp<=0||dist(center,z)>radius)continue
@@ -244,7 +244,7 @@ function pairHit(e,b){
   for(const z of mobs){
    if(z===e||z.hp<=0||dist(e,z)>195)continue
    targets.push({x:z.x,y:z.y})
-   fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
+   if(!city)fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
    if(freeze&&!z.big&&z.resist!=='ice')z.freeze=Math.max(z.freeze,1)
    damage(z,power*(z.resist==='bolt'?.32:1))
    if(!--n)break
@@ -276,7 +276,7 @@ function pairHit(e,b){
 function hit(e,b){
  const critical=Math.random()<Math.max(rank('crit')*.15,rank('det')*.18)+hero.critBonus
  const explode=critical&&e.burn>0&&rank('det')&&!b.volley.exploded
- fx.push({x:b.x,y:b.y-16,t:.15,max:.15,spark:true,a:b.a,critical})
+ if(!city)fx.push({x:b.x,y:b.y-16,t:.15,max:.15,spark:true,a:b.a,critical})
  signal('hit',b,.5,{h:b.h,kind:critical?2:b.ricochet?4:rank('pierce')?3:1,a:b.a})
  cue(critical?'crit':b.pierce>0?'pierce':'hit')
  e.impactAge=0;e.impactAngle=b.a
@@ -305,7 +305,7 @@ function hit(e,b){
   signal(3,e,1.3,{speed:1.28})
   b.volley.exploded=true
   const radius=84
-  fx.push({x:e.x,y:e.y,t:.36,max:.36,radius})
+  if(!city)fx.push({x:e.x,y:e.y,t:.36,max:.36,radius})
   explosions++
   for(const z of mobs){
    const distance=dist(z,e)
@@ -332,10 +332,12 @@ function hit(e,b){
   if(surge)hero.surgeAt=time+.85
   const targets=surge?7:rank('arc')?3:rank('fork')?2:1
   const zap=(surge?65:rank('fork')?24:rank('arc')?19:32)*(rank('charge')?1.35:1)
-  const near=mobs.filter(z=>z!==e&&z.hp>0&&time>=(z.shockUntil||0)&&dist(e,z)<145)
-  for(const z of near.slice(0,targets)){
+  let remaining=targets
+  for(const z of mobs){
+   if(z===e||z.hp<=0||time<(z.shockUntil||0)||(e.x-z.x)**2+(e.y-z.y)**2>=145*145)continue
    z.shockUntil=time+.17
-   signal(2,e,.31,{to:z,speed:5,surge});damage(z,zap*(z.resist==='bolt'?.32:1));fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
+   signal(2,e,.31,{to:z,speed:5,surge});damage(z,zap*(z.resist==='bolt'?.32:1));if(!city)fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
+   if(!--remaining)break
   }
  }
  if(b.sssStart)signal('sssTrace',b,.18,{origin:b.sssStart,h:b.h,col:b.sssColor})
@@ -366,7 +368,8 @@ function hurt(){
 function moveEnemy(e,dt){
  if(e.impactAge<.24)e.impactAge+=dt
  const d=dist(e,hero),a=angle(e,hero)
- for(const k of ['burn','slow','freeze','flash','cool'])e[k]=Math.max(0,e[k]-dt)
+ e.burn=Math.max(0,e.burn-dt);e.slow=Math.max(0,e.slow-dt)
+ e.freeze=Math.max(0,e.freeze-dt);e.flash=Math.max(0,e.flash-dt);e.cool=Math.max(0,e.cool-dt)
  if(!e.freeze)e.frostSound=false
  if(e.burn){
   const flash=e.flash
@@ -427,7 +430,13 @@ function shoot(dt){
  }
  if(focus&&focus.hp<=0)focus=null
  const visible=e=>!marketBlocked(hero.x,hero.y,e.x,e.y,0,true)
- const close=nearest(hero,hasLayout()?mobs.filter(e=>dist(hero,e)<hero.gun.range&&visible(e)):mobs)
+ let close=null,bestRange=hero.gun.range**2
+ const walls=hasLayout()
+ for(const e of mobs){
+  const d2=(e.x-hero.x)**2+(e.y-hero.y)**2
+  if(d2>=bestRange||walls&&!visible(e))continue
+  bestRange=d2;close=e
+ }
  const target=focus&&(!hasLayout()||visible(focus))&&dist(hero,focus)<hero.gun.range&&(!close||dist(hero,close)>close.size+34)?focus:close
  let point
  if(manual)point={x:hero.x+(manual.x-width/2)/scale,y:hero.y+((manual.y-height/2)/scale+17)/.866}
@@ -450,7 +459,7 @@ function shoot(dt){
  const volley={exploded:false,third:hero.shots%3===0}
  if(volley.third&&rank('avalanche')){
   signal('sss',hero,.52,{key:'avalanche'})
-  fx.push({x:hero.x,y:hero.y,t:.36,max:.36,radius:190})
+  if(!city)fx.push({x:hero.x,y:hero.y,t:.36,max:.36,radius:190})
   for(const z of mobs)if(z.hp>0&&dist(z,hero)<=190){
    z.slow=Math.max(z.slow,2);damage(z,z.resist==='ice'?36:105)
   }
@@ -484,7 +493,7 @@ function update(dt){
  roundFX=roundFX.filter(f=>time-f.begin<=f.length)
  advanceFalls(dt)
  recoil=Math.max(0,recoil-dt*12)
- if(time>noticeUntil)$('#toast').textContent=''
+ if(time>noticeUntil&&$('#toast').textContent)$('#toast').textContent=''
  if(wave===15&&time>=15*waveLength&&!hero.lastPaid){hero.lastPaid=true;earn(5)}
  advanceWave()
  spawnIn-=dt
@@ -520,6 +529,7 @@ function update(dt){
   if(hasLayout())continue
   for(const [x,y] of cars){
    const ox=unit.x-clamp(unit.x,x-49,x+49),oy=unit.y-clamp(unit.y,y-22,y+22)
+   if(Math.abs(ox)>=14||Math.abs(oy)>=14)continue
    const d=Math.hypot(ox,oy)
    if(d&&d<14){unit.x+=ox*(14/d-1);unit.y+=oy*(14/d-1)}
   }
@@ -535,10 +545,13 @@ function update(dt){
   const behind=b.near?dist(hero,b):0
   if(hasLayout()&&b.near&&marketBlocked(hero.x,hero.y,b.x,b.y,0,true)){b.life=0;continue}
   b.near=false
+  const reach=Math.max(step,behind)
   let best=null,entry=Infinity
   for(const e of mobs){
-   if(e.hp<=0||b.seen.has(e))continue
-   const x=e.x-b.x,y=e.y-b.y,r=e.size+(b.rail?13:3),side=x*dy-y*dx
+   if(e.hp<=0)continue
+   const x=e.x-b.x,y=e.y-b.y,r=e.size+(b.rail?13:3)
+   if(Math.abs(x)>reach+r||Math.abs(y)>reach+r||b.seen.has(e))continue
+   const side=x*dy-y*dx
    if(Math.abs(side)>r)continue
    const along=x*dx+y*dy,half=Math.sqrt(r*r-side*side)
    if(along+half< -behind||along-half>step)continue
@@ -551,7 +564,7 @@ function update(dt){
  }
  bullets=bullets.filter(b=>b.life>0)
  mobs=mobs.filter(e=>e.hp>0)
- fx=fx.filter(f=>(f.t-=dt)>0)
+ if(!city)fx=fx.filter(f=>(f.t-=dt)>0)
  if(hero.hp<=0){state='dying';release();bullets=[];recoil=0;$('#toast').textContent='';return}
  if((practice&&boss?.hp<=0)||(fullRun()&&wave===15&&bossKills===(trial?1:3)&&time>=15*waveLength)){completeDistrict();state='victory';release();return}
  if((quick||hero.demo)&&time>=60){finish(true);return}
@@ -698,6 +711,12 @@ function person(e){
  ctx.restore()
 }
 const city=createCity(canvas)
+const hudFields=new Map()
+function hudText(id,value){
+ let el=hudFields.get(id)
+ if(!el){el=$(id);hudFields.set(id,el)}
+ if(el.textContent!==value)el.textContent=value
+}
 function draw(){
  ctx.clearRect(0,0,width,height)
  ctx.save()
@@ -754,7 +773,7 @@ function draw(){
  ctx.restore()
  if(hero.hp<=0){$('#stats').textContent='Герой пал · Убито '+kills;return}
  // Keep this overlay above particles and independent of world zoom.
- $('#pet').textContent=helperOn&&city?'Искра · '+Math.max(0,petState.next-time).toFixed(1)+' с':''
+ hudText('#pet',helperOn&&city?'Искра · '+Math.max(0,petState.next-time).toFixed(1)+' с':'')
  $('#hud').style.setProperty('--hurt',Math.max(0,hero.immune*3-2)*.64)
  const loading=hero.reload>0
  const progress=usingBow()?drawProgress():loading?1-hero.reload/hero.reloadDuration:hero.ammo/magSize()
@@ -777,10 +796,10 @@ function draw(){
   circle(stick.sx+(stick.x-stick.sx)/d,stick.sy+(stick.y-stick.sy)/d,18,'#fff8')
  }
  const seconds=quick||hero.demo?Math.max(0,Math.ceil(60-time)):practice?Math.floor(time):Math.max(0,Math.ceil(wave*waveLength-time))
- $('#bosses').textContent=(fullRun()&&wave===15&&seconds===0&&bossKills<(trial?1:3)?'Добей боссов · ':'')+bossStatus()
- $('#stats').textContent=(testing()?'ТЕСТ · ':'')+'♥ '+Number(hero.hp.toFixed(2))+'/'+hero.maxHP+'  ·  '+(quick||practice?'В'+wave:'Волна '+wave+'/15')+'  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  ·  ☠ '+kills+'  ·  Ур. '+level+(level===20?' MAX':'')
+ hudText('#bosses',(fullRun()&&wave===15&&seconds===0&&bossKills<(trial?1:3)?'Добей боссов · ':'')+bossStatus())
+ hudText('#stats',(testing()?'ТЕСТ · ':'')+'♥ '+Number(hero.hp.toFixed(2))+'/'+hero.maxHP+'  ·  '+(quick||practice?'В'+wave:'Волна '+wave+'/15')+'  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  ·  ☠ '+kills+'  ·  Ур. '+level+(level===20?' MAX':''))
  $('#bar').style.width=(level>=20?100:Math.min(100,xp/need*100))+'%'
- $('#loadout').textContent=(hero.demo?hero.gun.name+' · Проба  ':hero.campaign?districtId(difficulty.number)+' · '+hero.gun.name+(hero.ammoType==='basic'?'':' · '+ammoTypes[hero.ammoType][0])+' · +'+hero.earned+' кр.  ':'')+Object.entries(levels).map(([k,v])=>(cardInfo(k,usingBow())[0])+(special(k)?'':' '+v)).join('  ·  ')+(hero.reload>0?'  ⟳ Перезарядка':'')
+ hudText('#loadout',(hero.demo?hero.gun.name+' · Проба  ':hero.campaign?districtId(difficulty.number)+' · '+hero.gun.name+(hero.ammoType==='basic'?'':' · '+ammoTypes[hero.ammoType][0])+' · +'+hero.earned+' кр.  ':'')+Object.entries(levels).map(([k,v])=>(cardInfo(k,usingBow())[0])+(special(k)?'':' '+v)).join('  ·  ')+(hero.reload>0?'  ⟳ Перезарядка':''))
 }
 let last=0
 function frame(now){
@@ -791,7 +810,7 @@ function frame(now){
  else if(state==='victory'){
   advanceFalls(dt)
   recoil=Math.max(0,recoil-dt*12)
-  fx=fx.filter(f=>(f.t-=dt)>0)
+  if(!city)fx=fx.filter(f=>(f.t-=dt)>0)
   bullets.length=0
   if(!fallen.some(body=>body.big&&body.fallAge<fallDuration(body)+.1))finish(true)
  }else if(state==='end')advanceFalls(dt)

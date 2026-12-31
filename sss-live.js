@@ -208,7 +208,7 @@ function makeLiveSSS(T,scene,camera){
     strand(point(e.origin),q,1.65,e.col,f*.73);glow(q,31,e.col,f)
    }else if(e.type==='sss'&&e.key!=='overload'&&count++<18)show(e)
   }
-  for(const b of batches)b.instanceMatrix.needsUpdate=b.instanceColor.needsUpdate=true
+  for(const b of batches)uploadBatch(b)
  }
  return render
 }

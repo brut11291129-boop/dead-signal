@@ -220,7 +220,8 @@ function createCity(overlay){
   if(crowd.loaded){
    const facing=e.prep>0||e.rush>0?e.direction:a
    crowd.put(e.big?(e.kind===1?1:2):e.tough?1:0,e.x,e.y,facing,size,e.kind===1&&e.cast?20+17*clamp((time-e.cast.start-.4)/.8,0,1):infectedPose(e,time),e)
-   piece(shade,0,.5,0,27,1,19,0x050812)
+   if(!mobile||Math.abs(e.x-hero.x)<camera.right+15*size&&Math.abs(e.y-hero.y)<camera.top/.866+16*size)
+    piece(shade,0,.5,0,27,1,19,0x050812)
    return
   }
   const bob=Math.abs(phase)*1.6
@@ -264,6 +265,43 @@ function createCity(overlay){
  }
  const liveFX=createLiveFX(T,scene,camera,tactical,crowd)
  const streetProps=[neighborhood,buildings,bulbs,streaks,roofs,windows,ground,wheels,posts,...vehicles]
+ // Only static, world-space decorations. Keep original order and full geometry.
+ // The camera translates without rotating. Cache projected bounds once per district.
+ const visibleSets=new WeakMap()
+ function trimScenery(mesh,x,z){
+  if(!mesh.isInstancedMesh||!mesh.instanceColor)return
+  let set=visibleSets.get(mesh)
+  if(!set){
+   mesh.computeBoundingSphere()
+   mesh.geometry.computeBoundingBox()
+   const matrix=new T.Matrix4(),box=new T.Box3()
+   const ranges=[]
+   for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,matrix)
+    box.copy(mesh.geometry.boundingBox).applyMatrix4(matrix)
+    ranges.push([box.min.x,box.max.x,.866*box.min.z-.5*box.max.y,.866*box.max.z-.5*box.min.y])
+   }
+   set={ranges,matrices:mesh.instanceMatrix.array.slice(),colors:mesh.instanceColor.array.slice(),ids:new Int32Array(mesh.count).fill(-1)}
+   visibleSets.set(mesh,set)
+  }
+  const {ranges,matrices,colors,ids}=set
+  const left=x-camera.right-3,right=x+camera.right+3,top=z*.866-camera.top-3,bottom=z*.866+camera.top+3
+  let count=0,dirty=false
+  for(let i=0;i<ranges.length;i++){
+   const r=ranges[i]
+   if(r[1]<left||r[0]>right||r[3]<top||r[2]>bottom)continue
+   if(ids[count]!==i){
+    ids[count]=i;dirty=true
+    mesh.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),count*16)
+    mesh.instanceColor.array.set(colors.subarray(i*3,i*3+3),count*3)
+   }
+   count++
+  }
+  // An invisible parent may delay uploads until after the next camera move.
+  if(count>mesh.count)dirty=true
+  mesh.count=count
+  if(dirty)uploadBatch(mesh)
+ }
  let market,local,previous=''
  function render(){
   const profile=mobile&&mobs.length>95
@@ -293,6 +331,10 @@ function createCity(overlay){
   if(market){market.group.visible=bazaar;if(bazaar)market.houses.reveal(x,z)}
   if(!hasLayout())houses.reveal(x,z)
   for(const m of streetProps)m.visible=!hasLayout()
+  if(mobile){
+   const decor=local?local.group.children:bazaar?market.group.children:streetProps
+   for(const mesh of decor)trimScenery(mesh,x,z)
+  }
   const sources=local?local.lights:bazaar?market.lights:lights
   const edge=blocks.find(b=>Math.abs(x-b)<195)
   const wall=blocks.find(b=>b-z>=165&&b-z<272)
@@ -312,7 +354,7 @@ function createCity(overlay){
   })
   const dynamic=[gear,people,lit,shade,jacket,face,limb]
   for(const m of dynamic)m.count=0
-  crowd.begin()
+  crowd.begin(mobile?camera:null)
   if(crowd.loaded)for(const e of fallen){
    if(Math.abs(e.x-x)>camera.right+130||Math.abs(e.y-z)>camera.top/.866+150)continue
    crowd.put(e.big?(e.kind===1?1:2):e.tough?1:0,e.x,e.y,e.facing,enemyScale(e),0,e)
@@ -322,10 +364,7 @@ function createCity(overlay){
   camera.updateMatrixWorld()
   liveFX(officer,profile||mobile)
   crowd.end()
-  for(const m of dynamic){
-   m.instanceMatrix.needsUpdate=true
-   if(m.instanceColor)m.instanceColor.needsUpdate=true
-  }
+  for(const m of dynamic)uploadBatch(m)
   renderer.render(scene,camera)
  }
  function markers(){
@@ -352,6 +391,7 @@ function createCity(overlay){
   })
   ctx.restore()
   for(const e of mobs){
+   if(Math.abs(e.x-hero.x)>camera.right+28||Math.abs(e.y-hero.y)>camera.top/.866+82)continue
    if(e.resist){
     const c={ice:'#7af2ff',bolt:'#d1a2ff',fire:'#ff9358'}[e.resist]
     circle(e.x,e.y-56,9,'#171427');circle(e.x,e.y-56,9,c,1)

@@ -134,12 +134,13 @@ function createLiveFX(T,scene,camera,tactical,crowd){
   if(helperOn)r.glow(core,23+charge*32+pulse*38,0x28ebff,.6)
   let count=0
   for(const item of items){
+   if(!item.fly&&(Math.abs(item.x-hero.x)>camera.right+70||Math.abs(item.y-hero.y)>camera.top*1.2+80))continue
    const f=item.fly?cap((time-item.fly)/item.duration):0
    const age=cap((time-(item.born??-1))/.62)
    const start=pos(item,13+age*(1-age)*126+1.5*Math.sin(time*4+item.x))
    const end=item.pet?core:pos(hero,35)
    const point=u=>start.clone().lerp(end,u*u).add(new V(12*Math.sin(Math.PI*u),29*Math.sin(Math.PI*u),0))
-   const p=point(f)
+   const p=f?point(f):start
    if(Math.abs(p.x-hero.x)>camera.right+70||Math.abs(p.z-hero.y)>camera.top*1.2+80)continue
    if(item.med){
     if(!kits[count]){const k=r.kit.clone();all.add(k);kits.push(k)}
@@ -185,8 +186,11 @@ function createLiveFX(T,scene,camera,tactical,crowd){
   }
   for(const e of fallen)if(e.fallAge>.62&&e.fallAge<1.46)inj.dust(pos(e,0),e.fallAge-fallDuration(e),true)
   for(const s of slots){
-   const matching=roundFX.filter(f=>f.type===s.kind&&stamp-f.begin<f.length)
-   const ev=s.second&&low?null:matching.at(s.second?-2:-1)
+   let ev=null,skip=s.second?1:0
+   if(!low||!s.second)for(let i=roundFX.length-1;i>=0;i--){
+    const f=roundFX[i]
+    if(f.type===s.kind&&stamp-f.begin<f.length&&skip--===0){ev=f;break}
+   }
    s.g.visible=!!ev
    if(!ev)continue
    const p=ev.target?.hp>0?ev.target:ev
@@ -230,7 +234,7 @@ function createLiveFX(T,scene,camera,tactical,crowd){
    const src=sorted[i];s.intensity=src?Math.min(src.l.intensity*.5,7200):0
    if(src){s.position.copy(src.l.position).applyQuaternion(src.root.quaternion).add(src.root.position);s.color.copy(src.l.color)}
   })
-  for(const b of batches){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+  for(const b of batches)uploadBatch(b)
  }
  render.flinch=officer=>{
   if(init&&officer===tactical&&hero.immune>.5){
