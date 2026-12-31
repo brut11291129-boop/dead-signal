@@ -1,0 +1,79 @@
+#overlay:is([data-mode=menu],[data-mode=maps]){
+ background:radial-gradient(ellipse at 50% 20%,#112339be,#060e1af5 85%),repeating-linear-gradient(90deg,transparent 0 59px,#ffffff14 60px);
+}
+#overlay:is([data-mode=menu],[data-mode=maps]) section{width:min(980px,100%);min-width:0}
+#overlay[data-mode=menu] p{display:none}
+#overlay[data-mode=menu] h1{font-size:clamp(44px,8vw,95px);margin:8px 0 26px}
+#overlay[data-mode=menu] nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mode{
+ --light:#ffc058;position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffbc4999;
+ background:#101927;color:white;display:flex;flex-direction:column;justify-content:end;align-items:start;
+ text-align:left;padding:clamp(16px,2.4vw,32px);height:clamp(255px,44vh,390px);border-radius:13px;
+}
+.mode:before{content:'';position:absolute;inset:0;background:linear-gradient(#050f1ba6,transparent 30%,#06101cec 76%),var(--photo) center 38% / cover;z-index:-1;transition:transform .35s}
+.mode:hover:before{transform:scale(1.05)}
+.campaignMode{--photo:url(campaign-menu.jpg)}
+.defenseMode{--photo:url(defense-menu.jpg);--light:#63edd9;border-color:#63edd980}
+.mode small{margin-bottom:auto;font-size:12px;letter-spacing:1.6px;color:white;background:#09121ed9;padding:6px 10px;border-radius:4px}
+.mode b{font-size:clamp(23px,3vw,37px);letter-spacing:-.04em}
+.mode span{font-size:14px;color:#c7d9e8;margin:4px 0 20px}
+.mode strong{padding:12px 18px;background:var(--light);color:#061626;border-radius:6px}
+.store{background:#20334a;border:1px solid #647c96;color:#ffca76}
+#overlay[data-mode=maps] h1,#overlay[data-mode=options] h1{font-size:clamp(30px,5vw,54px);margin:10px 0}
+#overlay[data-mode=maps] p{max-width:100%;margin:8px 0 18px;font-size:14px}
+#overlay[data-mode=maps] nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.district{position:relative;display:grid;align-content:space-between;text-align:left;background:#152536;color:#b1c2d4;border:1px solid #344556;min-height:clamp(103px,16vh,150px);padding:14px;border-radius:9px}
+.district small{color:#92a7be;font:800 16px monospace}
+.district b{font-size:clamp(14px,1.55vw,19px);letter-spacing:-.03em}
+.district span{font-size:12px;color:#98abbe}
+.district.locked{cursor:default;filter:none;background:linear-gradient(115deg,#182637,#101d2c)}
+.locked:before,.locked:after{content:'';border:2px solid #6c8499;position:absolute;right:15px;top:19px;width:11px;height:9px;border-radius:2px}
+.locked:after{right:18px;top:12px;width:5px;height:6px;border-radius:5px 5px 0 0;border-bottom:0}
+.district.next,.district.cleared{border-color:var(--light);color:white;background:linear-gradient(#07101db3,#07101dea),url(campaign-menu.jpg) center/cover}
+.next{--light:#ffc058;box-shadow:inset 0 -3px #ffc058}
+.cleared{--light:#66e8cd}
+.district:is(.next,.cleared) :is(small,span){color:var(--light)}
+.back{grid-column:1/3}.mapsShop{grid-column:4/6}
+@media(max-width:760px){
+ #overlay[data-mode=maps] nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .back{grid-column:1/3}.mapsShop{grid-column:3/4;padding:10px 3px}
+ .district{min-height:98px;padding:9px}
+ .district span{font-size:10px}.district b{font-size:13px;overflow-wrap:anywhere}
+ #overlay[data-mode=maps]{padding:10px}
+}
+@media(max-width:620px){
+ #overlay[data-mode=menu] nav{gap:9px}
+ .mode{grid-column:1/-1;height:clamp(195px,31svh,290px)}
+ .mode span{margin-bottom:10px;font-size:13px}
+ .mode small{font-size:10px}
+ .mode strong{padding:9px 13px;font-size:14px}
+ #overlay[data-mode=menu] h1{margin:8px 0 15px}
+ .options,.store{padding:12px 3px;font-size:13px}
+}
+@media(max-height:500px) and (min-width:621px){
+ #overlay[data-mode=menu] h1{font-size:34px;margin:3px}
+ #overlay[data-mode=menu] nav{gap:6px}
+ .mode{height:195px;padding:12px}.mode span{margin:2px 0 6px}
+ .options,.store{padding:8px}
+}
+
+.district.marketTile:not(:disabled){background-image:linear-gradient(#130b05a3,#07101ce8),url(market-menu.jpg)}
+
+.district.testTile,.district:not(.locked):is(.cleared,.next){background-image:linear-gradient(170deg,#06132566 0%,#07132480 34%,#060f1cf7 95%),var(--photo,url(campaign-menu.jpg));background-position:center;background-size:cover;text-shadow:0 2px 6px #000}
+.district.testTile{color:white;border-color:#587889}
+.testTile span,.testTile small{color:#83f5e1}
+.testTile:hover{border-color:orange}
+.district.tile2,.district.marketTile{--photo:url(market-menu.jpg)}
+.district.tile3{--photo:url(tour-3.jpg)}
+.district.tile4{--photo:url(tour-4.jpg)}
+.district.tile5{--photo:url(tour-5.jpg)}
+.district.tile6{--photo:url(tour-6.jpg)}
+.district.tile7{--photo:url(tour-7.jpg)}
+.district.tile8{--photo:url(tour-8.jpg)}
+.district.tile9{--photo:url(tour-9.jpg)}
+.district.tile10{--photo:url(tour-10.jpg)}
+.district.tile11{--photo:url(tour-11.jpg)}
+.district.tile12{--photo:url(tour-12.jpg)}
+.district.tile13{--photo:url(tour-13.jpg)}
+.district.tile14{--photo:url(tour-14.jpg)}
+.district.tile15{--photo:url(tour-15.jpg)}

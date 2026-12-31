@@ -1,0 +1,10 @@
+Dead Signal — mobile playtest
+
+Three.js and GLTFLoader — see THREE-LICENSE.txt.
+Adapted tactical character by Akuyzer, rigged and animated for Dead Signal.
+https://akuyzer.itch.io/rigged-npc-pack-vol1
+Zombies by Polyy.AI — see Polyy-LICENSE.txt.
+Kenney City Kit (Commercial, Industrial, Suburban), CC0 — see assets/kenney/ notices.
+https://kenney.nl/assets/city-kit-commercial
+https://kenney.nl/assets/city-kit-industrial
+https://kenney.nl/assets/city-kit-suburban

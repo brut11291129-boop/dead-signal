@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121e"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dead Signal"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>Dead Signal · Оборона города</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e17;color:#edf6ff;font:15px system-ui;user-select:none}main{max-width:1600px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:0 2vw}header,footer,.row{display:flex;gap:12px;align-items:center;justify-content:space-between}header{min-height:77px}small{display:block;color:#9eb3cc;font:700 11px/1.6 monospace;letter-spacing:1px}h1{font-size:21px;letter-spacing:-.7px;margin:0}b{font-size:20px}#gold,#cost{color:#ffca66}#hp{color:#6eebca}button,a{font:700 14px system-ui;background:#172739;color:#ebf4ff;border:1px solid #3b5064;padding:11px 15px;cursor:pointer;border-radius:8px;touch-action:manipulation;text-decoration:none}button:hover,a:hover{border-color:#ffbf61}button:disabled{opacity:.52;cursor:default}#go,#build,#again{background:#ffbf59;border:0;color:#101723}#build{background:#72e4cd}#field{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid #455367;border-radius:13px;background:#172439}canvas{display:block;width:100%;height:100%;touch-action:none}#marks{position:absolute;inset:0;pointer-events:none}.pad{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:43px;height:43px;font-weight:800;font-size:23px;background:#132335eb;color:#adf7ff;border:2px solid #73cfea;padding:0;box-shadow:0 0 15px #65d8ff47}.pad.set{font-size:12px;height:23px;width:42px;border-radius:8px;background:#101b28ef}.pad.chosen{color:#ffbd58;border-color:#ffbd58;box-shadow:0 0 18px #ffa22d80}.flag{position:absolute;transform:translate(-50%,-50%);padding:4px 8px;border-radius:6px;background:#0b1528cc;font:800 12px monospace}#in{color:#ff8974}#out{color:#62ffc6}#notice{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:6px 12px;background:#091322d9;border-radius:7px;white-space:nowrap;font-size:13px}#end{position:absolute;inset:0;display:grid;place-items:center;background:#040811ba;text-align:center}#end[hidden],button[hidden]{display:none}#end h2{font-size:32px;margin:10px}footer{min-height:93px;padding:12px 0}#detail{flex:1}#detail strong{font-size:17px}p{color:#bbcadc;margin:5px 0;font-size:14px}#strip{height:3px;background:#162434}#bar{height:100%;background:#ffb557}#end p{margin-bottom:20px}
+@media(max-width:760px){header{min-height:65px;gap:5px}h1{font-size:14px}small{font-size:9px;letter-spacing:0}b{font-size:15px}header .brand{display:none}button,a{font-size:12px;padding:9px 10px}.pad{width:35px;height:35px}.pad.set{width:35px;height:21px}footer{gap:6px;flex-wrap:wrap;justify-content:center;min-height:104px;padding:7px 0}#detail{flex:0 0 100%;text-align:center}#detail strong{font-size:14px}p{font-size:12px;margin:2px}#notice{font-size:11px;top:4px}.flag{font-size:10px;padding:2px}#go,#build{flex:1}}
+@media(max-height:500px){header{min-height:44px}footer{min-height:58px;flex-wrap:nowrap}#detail{flex:1}#detail strong{font-size:12px}#notice{display:none}.pad{width:29px;height:29px;font-size:17px}.brand{display:none}}
+</style>
+<style>
+body{overflow:hidden;-webkit-user-select:none;-webkit-touch-callout:none}
+#launch{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:100;background:radial-gradient(ellipse at 50% 65%,#18334a,#07121e 73%);color:#eaf4fb;font:600 16px system-ui}
+#launch b{font:italic 1000 clamp(34px,8vw,82px)/1 Arial;letter-spacing:-.05em}
+#launchText{margin:18px 0;color:#7fe8df}
+#retry{justify-self:center}#retry[hidden]{display:none}
+#overlay[data-mode=options] p{white-space:pre-line;text-align:left}
+#overlay[data-mode=options] button{min-width:160px}
+@media(max-height:460px){#overlay{align-items:safe center}#overlay[data-mode=options] p{font-size:13px}}
+</style>
+<link rel="stylesheet" href="mobile.css?v=508883f27e"><div id="launch"><b>DEAD SIGNAL</b><div id="launchText" role="status">Загружаем город…</div><button hidden id="retry">Повторить</button></div>
+
+<div id="player" inert>
+<script src="platform.js?v=0c9302b5f1"></script>
+<main><header><a href="index.html">← Меню</a><div class="brand"><small>DEAD SIGNAL　/　ОБОРОНА</small><h1>Район 01 · Эвакуация</h1></div>
+<div><small>ВОЛНА</small><b id="wave">1 / 10</b></div><div><small>ВОРОТА</small><b id="hp">15</b></div><div><small>МОНЕТЫ</small><b id="gold">150</b></div><div><small>УБИТО</small><b id="kills">0</b></div><button id="speed">×1</button></header>
+<div id="field"><canvas></canvas><div id="marks"><div id="in" class="flag">ОРДА</div><div id="out" class="flag">БАЗА</div></div><div id="notice"></div>
+<div id="end" hidden><div><h2></h2><p></p><button id="again">Сначала</button> <a href="index.html">В меню</a></div></div></div>
+<div id="strip"><div id="bar"></div></div>
+<footer><div id="detail"><strong></strong><p></p></div><button id="build"></button><button id="go">Начать волну</button><button id="reset">Заново</button></footer></main>
+</div><script src="mobile.js?v=1d68b8db34"></script><script src="three.js?v=02d5f4454f"></script><script src="street-style.js?v=068e7cbda9"></script><script src="gltf.js?v=eda0ebfa37"></script><script src="street.js?v=9bb2720e84"></script><script src="infected-data.js?v=c21c08db03"></script><script src="horde-data.js?v=ccb59025a3"></script><script src="infected.js?v=a60909d2e5"></script><script src="defense-core.js?v=e12ff3b270"></script><script src="defense.js?v=4a44b5e5df"></script></html>
