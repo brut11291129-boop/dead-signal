@@ -4,6 +4,24 @@
 const combatAudio=(()=>{
  const rate=24000,cache=new Map(),voices=new Set(),next=new Map(),decoded=new Map()
  let context,bus,pitchSeed=77
+ const channels={},levelsByGroup={},groups={
+  shooting:['Стрельба','rifle lmg bow shotgun tower hit crit pierce bounce rail volley reload'],
+  elements:['Стихии','bolt freeze det surge storm'],
+  sss:['SSS-способности','plasma blizzard coil web steam lava meteor shard avalanche overload'],
+  monsters:['Монстры','ram acid quake fall bossDeath']
+ }
+ const routing={}
+ function volume(group,value){
+  levelsByGroup[group]=Math.max(0,Math.min(150,Math.round(value)))
+  if(channels[group])channels[group].gain.setTargetAtTime(levelsByGroup[group]/100,context.currentTime,.012)
+  try{localStorage.setItem('dead-signal.volume.'+group,String(levelsByGroup[group]))}catch{}
+ }
+ for(const [group,[,keys]] of Object.entries(groups)){
+  for(const key of keys.split(' '))routing[key]=group
+  let v=100
+  try{v=Number(localStorage.getItem('dead-signal.volume.'+group)??100)}catch{}
+  levelsByGroup[group]=Number.isFinite(v)&&v>=0&&v<=150?v:100
+ }
  const muted=()=>typeof platform!=='undefined'&&(platform.muted||platform.locked)
  const arc=[['spark',0,.82,1.08,.115],['tesla',0,.58,1.19,.084],['zap',.008,.48,1.68,.09],['tesla',.116,.56,.89,.133,.1],['spark',.122,.69,1.3,.135,.12],['zap',.12,.49,1.22,.139,.06]]
  const frost=[['frost',0,.76,1.01,.35],['frost',.24,.88,1.19,.39,.24],['frost',.55,.56,1.32,.37,.43],['frost',.91,.36,1.19,.26,.23]]
@@ -73,6 +91,11 @@ const combatAudio=(()=>{
    bus=ctx.createDynamicsCompressor()
    bus.threshold.value=-10;bus.knee.value=8;bus.ratio.value=6;bus.attack.value=.003;bus.release.value=.15
    bus.connect(ctx.destination)
+   for(const group in groups){
+    const channel=channels[group]=ctx.createGain()
+    channel.gain.value=levelsByGroup[group]/100
+    channel.connect(bus)
+   }
   }
   return bus
  }
@@ -84,7 +107,10 @@ const combatAudio=(()=>{
   ram:[.29,.55,4],quake:[.36,.74,4],acid:[.19,.25,4],heal:[.18,.4,4],level:[.14,.6,4],shield:[.19,.4,4]}
  function play(ctx,key,solo=false){
   if(!ctx||ctx.state!=='running'||muted())return
-  const dest=output(ctx),now=ctx.currentTime
+  const group=routing[key]
+  if(group&&levelsByGroup[group]===0)return
+  if(key==='bossDeath')key='death'
+  const master=output(ctx),dest=channels[group]||master,now=ctx.currentTime
   const [volume,gap,priority]=mix[key]||[.195,.55,3]
   if(solo){for(const v of voices)v.stop();voices.clear();next.clear()}
   if(now<(next.get(key)||0))return
@@ -110,7 +136,7 @@ const combatAudio=(()=>{
   voices.add(src);src.onended=()=>voices.delete(src);src.start()
  }
  function stopPreview(){for(const v of voices)v.stop();voices.clear();next.clear()}
- return {play,output,render,stopPreview,mix}
+ return {play,output,render,stopPreview,mix,groups,volume,levelsByGroup}
 })()
 function soundGallery(){
  const choices={bolt:'Молния',freeze:'Заморозка',surge:'Грозовой фронт',storm:'Полярная буря',det:'Детонация',rail:'Рельсотрон',bounce:'Рикошет',crit:'Крит',pierce:'Пробитие',volley:'Перекрёстный огонь',ram:'Таран',acid:'Кислотник',quake:'Колосс'}

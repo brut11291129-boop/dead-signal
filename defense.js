@@ -2,7 +2,7 @@
 const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas'),scene=new T.Scene()
 const camera=new T.OrthographicCamera(-1,1,1,-1,1,3500)
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
-renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+renderer.setPixelRatio(battlePrefs.ratio())
 const crowd=buildInfected(T,scene,hordeData),V=T.Vector3,pi=Math.PI
 const mats=new Map(),unit=castForm(T,.16),cylinder=new T.CylinderGeometry(1,1,1,36),staticBlocks=[]
 function mesh(parent,geo,x,y,z,w,h,d,color,lit=false){

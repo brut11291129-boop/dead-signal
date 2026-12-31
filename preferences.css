@@ -1,0 +1,30 @@
+#liveMix{position:absolute;pointer-events:auto;top:calc(7px + var(--top,0px));right:calc(62px + var(--right,0px));display:grid;place-items:center;width:44px;height:44px;padding:0;background:#112435e8;color:#8ce5ee;border:1px solid #78cfdb66;border-radius:8px}
+#hud #stats{max-width:calc(100% - 108px);text-wrap:balance}
+#hud #progress{margin-right:108px}
+#battlePrefs{position:fixed;inset:0;margin:auto;padding:16px 20px;width:min(410px,94vw);max-height:90dvh;color:#eef8ff;background:#0c1926fa;border:1px solid #365265;border-radius:16px;box-shadow:0 12px 45px #0007;overscroll-behavior:contain;touch-action:pan-y;z-index:5}
+#battlePrefs::backdrop{background:#020811ad}
+#battlePrefs header,#battlePrefs div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#battlePrefs header{font-size:20px;margin-bottom:8px}
+#battlePrefs button{padding:10px 14px;min-height:42px}
+#battlePrefs header button{background:#233847;color:#deefff;border-radius:50%;width:42px;padding:0}
+#battlePrefs label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:15px;font-weight:600;min-height:54px}
+#battlePrefs output{color:#7bedee;font-variant-numeric:tabular-nums}
+#battlePrefs input{grid-column:1/-1;width:100%;margin:0;height:36px;accent-color:#66e2ec;touch-action:none;cursor:pointer}
+#battlePrefs input::-webkit-slider-thumb{transform:scale(1.25)}
+#battlePrefs select{padding:8px;background:#1a303f;border:1px solid #456574;border-radius:8px;color:white;font-size:16px}
+#battlePrefs label:has(select){border-top:1px solid #375261;margin:6px 0}
+#battlePrefs div{margin-top:8px}
+#battlePrefs.live{inset:calc(56px + var(--top,0px)) calc(8px + var(--right,0px)) auto auto;margin:0;width:min(228px,76vw);max-height:calc(100dvh - 68px - var(--top,0px) - var(--bottom,0px));padding:4px 14px 6px;background:#091621eb}
+#battlePrefs.live header{margin:0;font-size:16px}
+#battlePrefs.live label{min-height:48px;font-size:13px}
+#battlePrefs.live input{height:32px}
+@media(max-height:460px){
+ #battlePrefs.live{width:min(230px,36vw);inset:calc(5px + var(--top,0px)) calc(6px + var(--right,0px)) auto auto;max-height:94dvh}
+}
+
+@media(orientation:portrait){
+ #battlePrefs.live[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;width:min(420px,96vw);top:calc(68px + var(--top,0px));right:50%;transform:translateX(50%)}
+ #battlePrefs.live header,#battlePrefs.live>button{grid-column:1/-1}
+ #battlePrefs.live input{min-width:0;height:38px}
+ #battlePrefs.live label{align-self:end;font-size:clamp(11px,3.3vw,14px)}
+}

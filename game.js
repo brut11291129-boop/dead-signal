@@ -15,10 +15,13 @@ let sector,recoil
 function cue(key){if(audio)combatAudio.play(audio,key)}
 function resize(){
  width=innerWidth;height=innerHeight
- const ratio=Math.min(1.6,devicePixelRatio)
+ const ratio=typeof battlePrefs==="undefined"?Math.min(1.6,devicePixelRatio):battlePrefs.ratio()
  canvas.width=width*ratio;canvas.height=height*ratio
  ctx.setTransform(ratio,0,0,ratio,0,0)
- scale=Math.max(.56,Math.min(width/690,height/450,3.2))
+ updateView()
+}
+function updateView(){
+ scale=Math.max(.56,Math.min(width/690,height/450,3.2))*(typeof battlePrefs==="undefined"?1:battlePrefs.zoom())
 }
 resize()
 onresize=resize
@@ -37,6 +40,7 @@ function release(){
  keys.clear();stick=aim=manual=null
 }
 function panel(mode,tag,title,copy,actions){
+ if(typeof battlePrefs!=='undefined')battlePrefs.close()
  $('#report').hidden=true;$('#report').open=false
  if(state!==mode)$('#overlay').scrollTop=0
  state=mode;release();$('#overlay').dataset.mode=mode
@@ -62,7 +66,7 @@ function menu(){
  panel('menu',weapons[profile.gun].name+'　 /　 '+wallet(),'DEAD SIGNAL','',[
  ['<small>15 ВОЛН　 /　 3 БОССА</small><b>Кампания</b><span>Пройдено районов　'+profile.cleared+' / 15</span><strong>Выбрать карту　→</strong>',districtMenu,'mode campaignMode'],
  ['<small>10 ВОЛН　 /　 8 КРЫШ</small><b>Оборона города</b><span>Tower Defense　·　Эвакуация</span><strong>Начать оборону　→</strong>',()=>location.href='defense.html','mode defenseMode'],
- ['Магазин　↗',shop,'store'],['Как играть и звук',optionsMenu,'alt options']])
+ ['Магазин　↗',shop,'store'],['Настройки и помощь',optionsMenu,'alt options']])
 }
 function districtMenu(){
  const done=profile.cleared
@@ -86,16 +90,17 @@ function optionsMenu(){
  'Собирай кристаллы и выбирай усиления. Три разных навыка ветки открывают шанс на суперкарточку. Две суперкарточки и обе основы III открывают шанс на SSS.',
  'Искра собирает весь опыт каждые 15 секунд. Кредиты, покупки и открытые районы сохраняются в этом браузере. Усиления действуют до конца забега.',
  'Оборона · Выбирай крыши, строй и улучшай пулемёты. Защити ворота в течение 10 волн. Монеты действуют до конца обороны.'
- ].join('\n\n'),[[platform.muted?'Звук выключен':'Звук включён',()=>{platform.mute();optionsMenu()},'alt'],...(platform.muted||!window.AudioContext?[]:[['Звуки боя',soundGallery,'alt']]),[document.getElementById('fpsReadout').hidden?'Показать FPS':'Скрыть FPS',()=>{toggleFrameRate();optionsMenu()},'alt'],['В меню',menu]])
+ ].join('\n\n'),[['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Звук выключен':'Звук включён',()=>{platform.mute();optionsMenu()},'alt'],...(platform.muted||!window.AudioContext?[]:[['Звуки боя',soundGallery,'alt']]),[document.getElementById('fpsReadout').hidden?'Показать FPS':'Скрыть FPS',()=>{toggleFrameRate();optionsMenu()},'alt'],['В меню',menu]])
 }
 function pause(){
- if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',districts[difficulty.number-1]+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
+ if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',districts[difficulty.number-1]+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
  else if(state==='pause')resume()
 }
 $('#pause').onclick=pause
 onblur=()=>{release();if(state==='play')pause()}
 onkeydown=e=>{
  if(platform.locked)return
+ if(typeof battlePrefs!=="undefined"&&battlePrefs.key(e))return
  if(e.code==='Escape'&&!e.repeat){if(['shop','maps','options'].includes(state))menu();else pause()}
  if(state==='play')keys.add(e.code)
 }
@@ -200,7 +205,7 @@ function damage(e,n){
  if(e.hp<=0)return
  e.hp-=n;e.flash=.085
  if(e.hp<=0){
-  kills++;cue(e.big?'death':'fall')
+  kills++;cue(e.big?'bossDeath':'fall')
   const facing=e.prep>0||e.rush>0?e.direction:angle(e,hero)
   if(fallen.length>=FALL_LIMIT)fallen.splice(fallen[0].big?1:0,1)
   fallen.push({x:e.x,y:e.y,phase:e.phase,look:e.look,kind:e.kind,runner:e.runner,elite:e.elite,big:e.big,tough:e.tough,facing,fallAge:0,

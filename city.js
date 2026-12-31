@@ -267,11 +267,14 @@ function createCity(overlay){
  let market,local,previous=''
  function render(){
   const profile=mobile&&mobs.length>95
-  const id=width+'x'+height+profile+':'+scale
+  const ratio=typeof battlePrefs==='undefined'?Math.min(devicePixelRatio,1.6):battlePrefs.ratio()
+  const id=width+'x'+height+':'+ratio+':'+scale
   if(id!==previous){
    previous=id
-   renderer.setPixelRatio(Math.min(devicePixelRatio,profile?.85:mobile?1.15:1.6))
-   renderer.setSize(width,height,false)
+   if(surface.width!==Math.floor(width*ratio)||surface.height!==Math.floor(height*ratio)){
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(width,height,false)
+   }
    Object.assign(camera,{left:-width/scale/2,right:width/scale/2,top:height/scale/2,bottom:-height/scale/2})
    camera.updateProjectionMatrix()
   }
