@@ -96,10 +96,21 @@ function pause(){
  if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',districts[difficulty.number-1]+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
  else if(state==='pause')resume()
 }
+let fightSpeed=1
+const speedButton=$('#fightSpeed')
+function setFightSpeed(value){
+ fightSpeed=value
+ if(!speedButton)return
+ speedButton.textContent='×'+value
+ speedButton.setAttribute?.('aria-label',value===1?'Удвоить скорость боя':'Вернуть обычную скорость боя')
+ speedButton.setAttribute?.('aria-pressed',String(value===2))
+}
+if(speedButton)speedButton.onclick=()=>{if(state==='play')setFightSpeed(3-fightSpeed)}
 $('#pause').onclick=pause
 onblur=()=>{release();if(state==='play')pause()}
 onkeydown=e=>{
  if(platform.locked)return
+ if($('#purchase')?.open)return
  if(typeof battlePrefs!=="undefined"&&battlePrefs.key(e))return
  if(e.code==='Escape'&&!e.repeat){if(['shop','maps','options'].includes(state))menu();else pause()}
  if(state==='play')keys.add(e.code)
@@ -120,6 +131,7 @@ function avoidBuildings(unit){
 function start(test,preview=false,sandbox=false){
  if(!preview&&!audio&&window.AudioContext)audio=new AudioContext()
  platform.sound()
+ setFightSpeed(1)
  practice=0;quick=test;wave=test==='late'?12:test?7:1;time=spawnIn=kills=explosions=xp=noticeUntil=0
  level=test==='late'?18:test?9:1;need=test?85:24*density
  sector=random(TAU);recoil=0
@@ -815,6 +827,7 @@ function frame(now){
   if(!fallen.some(body=>body.big&&body.fallAge<fallDuration(body)+.1))finish(true)
  }else if(state==='end')advanceFalls(dt)
  if(aim?.mouse&&now-aim.start>170)manual=aim
+ dt*=fightSpeed
  while(!platform.locked&&dt>0&&state==='play'){
   const step=Math.min(dt,1/90)
   update(step);dt-=step

@@ -91,6 +91,41 @@ function buy(id){
  }else return
  saveProfile();shop()
 }
+function priceBadge(price){
+ return '<span class="priceBadge" aria-label="Цена '+price+'">'+price+'</span>'
+}
+function confirmPurchase(id,name,details,cost,selection){
+ const card=selection.currentTarget,opened=performance.now()
+ if(state!=='shop'||!card.isConnected)return
+ const dialog=document.createElement('dialog')
+ dialog.id='purchase'
+ dialog.setAttribute('aria-labelledby','purchaseName')
+ const enough=profile.credits>=cost
+ const balance=enough?'Останется '+(profile.credits-cost).toLocaleString('ru-RU'):'Не хватает '+(cost-profile.credits).toLocaleString('ru-RU')
+ const rank=perks[id]?'Улучшение · '+(profile[id]+1)+' / '+perks[id][1]:weapons[id]?'Оружие':'Боеприпасы'
+ dialog.innerHTML='<small>'+rank+'</small><h2 id="purchaseName">'+name+'</h2><div class="detail">'+details+'</div>'+
+  '<div class="payment">'+priceBadge(cost)+'<div>Баланс '+profile.credits.toLocaleString('ru-RU')+'<br><b>'+balance+'</b></div></div>'+
+  '<div class="decision"><button class="alt" autofocus>Отмена</button><button class="buyNow">Купить</button></div>'
+ const confirm=dialog.querySelector('.buyNow')
+ confirm.disabled=!enough
+ card.classList.add('pending')
+ dialog.onclose=()=>{card.classList.remove('pending');dialog.remove()}
+ dialog.querySelector('.alt').onclick=()=>dialog.close()
+ dialog.onclick=e=>{if(e.target===dialog){
+  const r=dialog.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+ }}
+ confirm.onclick=event=>{
+  // A second tap can land on the newly opened button under the same finger.
+  if(event.detail&&performance.now()-opened<420&&Math.hypot(event.clientX-selection.clientX,event.clientY-selection.clientY)<24)return
+  if(!dialog.open||confirm.disabled||!card.isConnected||state!=='shop')return
+  confirm.disabled=true
+  dialog.close()
+  buy(id)
+ }
+ $('#overlay').append(dialog)
+ dialog.showModal()
+}
 function shop(){
  const actions=[],count=perkIds.reduce((s,k)=>s+profile[k],0)
  for(const [key,title] of [['hero','Герой · '+count+'/130'],['guns','Оружие'],['rounds','Боеприпасы']])
@@ -98,17 +133,22 @@ function shop(){
  if(tab==='hero'){
   for(const [id,[name,max,format,steps,bonus]] of Object.entries(perks)){
    const n=profile[id],done=n===max,cost=upgradeCost(id)
-   actions.push(['<small>'+n+' / '+max+'</small><b>'+name+'</b><span>'+format(n)+(done?'':' → '+format(n+1))+'</span><i style="--pct:'+100*n/max+'%"></i><strong>'+(done?'Максимум':cost+' кр.')+'</strong>',()=>buy(id),'card perk '+id,done||profile.credits<cost])
+   const change=format(n)+(done?'':' → '+format(n+1))
+   const footer=done?'<strong>Максимум</strong>':priceBadge(cost)
+   actions.push(['<small>'+n+' / '+max+'</small><b>'+name+'</b><span>'+change+'</span><div class="perkFoot"><i style="--pct:'+100*n/max+'%"></i>'+footer+'</div>',
+    e=>confirmPurchase(id,name,change+'<br>'+bonus,cost,e),'card perk '+id+(profile.credits<cost?' short':''),done])
   }
  }else{
   const guns=tab==='guns'
   for(const [id,v] of Object.entries(guns?weapons:ammoTypes)){
    const equipped=(guns?profile.gun:profile.ammo)===id,locked=!(guns?profile.unlocked:profile.rounds).includes(id)
    const [name,cost,info]=guns?[v.name,v.price,v.info]:v
-   actions.push(['<small>'+(guns?'ОРУЖИЕ':'БОЕПРИПАСЫ')+'</small><b>'+name+'</b><span>'+info+'</span><strong>'+(equipped?'Выбрано':locked?'Купить · '+cost+' кр.':'Взять')+'</strong>',()=>buy(id),'card gun'+(equipped?' equipped':''),equipped||locked&&profile.credits<cost])
+   const footer=locked?priceBadge(cost):'<strong>'+(equipped?'Выбрано':'Взять')+'</strong>'
+   actions.push(['<small>'+(guns?'ОРУЖИЕ':'БОЕПРИПАСЫ')+'</small><b>'+name+'</b><span>'+info+'</span>'+footer,
+    e=>locked?confirmPurchase(id,name,info,cost,e):buy(id),'card gun'+(equipped?' equipped':locked&&profile.credits<cost?' short':''),equipped])
   }
  }
  actions.push(['В меню',menu,'alt'],['Выбрать карту',districtMenu])
- panel('shop',wallet()+'　 /　 '+weapons[profile.gun].name+' · '+ammoTypes[profile.ammo][0], 'Арсенал',
-'5 кр. за волну и 5 / 8 / 12 за боссов. За полную победу — 100 кр. У каждой характеристики свои цены.',actions)
+ panel('shop','Баланс '+profile.credits.toLocaleString('ru-RU')+(temporary?' · Только на эту сессию':'')+'　 /　 '+weapons[profile.gun].name+' · '+ammoTypes[profile.ammo][0], 'Арсенал',
+'Выбери карточку и нажми «Купить».',actions)
 }

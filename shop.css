@@ -1,0 +1,32 @@
+#overlay[data-mode=shop] button{border-radius:11px}
+#overlay[data-mode=shop] .card{border-radius:14px;border:1px solid #40596c;border-top:3px solid #54dce5;background:linear-gradient(145deg,#192f41,#10202f);box-shadow:0 4px 12px #02091340}
+#overlay[data-mode=shop] .card.short{border-top-color:#547084}
+#overlay[data-mode=shop] .card.equipped{border-color:#45dfcf;background:#103138}
+#overlay[data-mode=shop] .card.pending,#overlay[data-mode=shop] .card:focus-visible{outline:2px solid #ffbd52;outline-offset:1px}
+#overlay[data-mode=shop] .perkFoot{display:flex;align-items:center;width:100%;margin-top:auto;gap:12px;padding-top:5px}
+#overlay[data-mode=shop] .perkFoot i{flex:1}
+#overlay[data-mode=shop] .perkFoot strong{margin:0;padding:0;font-size:12px}
+#overlay[data-mode=shop] .priceBadge{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#ffe19a,#ffb842 62%,#dd8824);box-shadow:inset 0 0 0 2px #ffd78b,inset 0 0 0 3px #bc7626,0 2px 6px #0005;color:#392008;font:bold 14px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+#overlay[data-mode=shop] .short .priceBadge{background:#243749;color:#ffd18b;box-shadow:inset 0 0 0 2px #966f3f}
+#overlay[data-mode=shop] .gun .priceBadge{align-self:flex-end;margin-top:auto}
+#purchase{margin:auto;padding:22px;border-radius:19px;border:1px solid #4d697c;width:min(350px,92vw);max-height:92dvh;background:linear-gradient(145deg,#1d3547,#0b1825);color:white;box-shadow:0 18px 70px #000b;text-align:left;overscroll-behavior:contain}
+#purchase::backdrop{background:#030912ba}
+#purchase small{text-transform:uppercase;font-size:11px}
+#purchase h2{margin:8px 0;font-size:24px}
+#purchase .detail{font-size:15px;line-height:1.55;color:#cee1ef}
+#purchase .payment{display:flex;align-items:center;gap:14px;margin:17px 0;padding:12px 14px;border-radius:12px;background:#07131e99;line-height:1.45;color:#9eb8ce;font-size:14px}
+#purchase .payment b{color:#eef8ff}
+#purchase:has(.buyNow:disabled) .payment b{color:#ffb08d}
+#purchase .decision{display:flex;gap:10px}
+#overlay #purchase button{flex:1;min-height:46px;padding:10px;font-size:16px}
+#overlay #purchase .buyNow:disabled{background:#384958;color:#98acbd}
+#fightSpeed{position:absolute;pointer-events:auto;top:calc(7px + var(--top,0px));right:calc(114px + var(--right,0px));width:44px;height:44px;padding:0;border:1px solid #78cfdb66;border-radius:9px;color:#dcf7ff;background:#112435e8;touch-action:manipulation}
+#fightSpeed[aria-pressed=true]{color:#10242c;background:#72efe0;border-color:#a1fff1}
+#hud #pause{border-radius:9px}
+#hud #stats{max-width:calc(100% - 154px);padding-right:0}
+#hud #progress{margin-right:154px}
+@media(max-height:400px){
+ #purchase{padding:14px 18px}
+ #purchase .payment{margin:10px 0;padding:8px}
+ #purchase h2{font-size:20px;margin:4px 0}
+}
