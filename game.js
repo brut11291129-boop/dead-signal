@@ -86,6 +86,7 @@ function districtMenu(){
 function optionsMenu(){
  panel('options','DEAD SIGNAL','Как играть',[
  'Кампания · Продержись 15 волн и уничтожь трёх боссов. Победа открывает следующий район.',
+ 'Стартовое здоровье — 100 HP. Броня уменьшает урон, аптечки восстанавливают 30% максимального HP.',
  'Двигайся пальцем, стрелками или WASD. Огонь автоматический. Коснись врага, чтобы выбрать цель. Удерживай кнопку мыши для ручного огня.',
  'Собирай кристаллы и выбирай усиления. Три разных навыка ветки открывают шанс на суперкарточку. Две суперкарточки и обе основы III открывают шанс на SSS.',
  'Искра собирает весь опыт каждые 15 секунд. Кредиты, покупки и открытые районы сохраняются в этом браузере. Усиления действуют до конца забега.',
@@ -173,15 +174,16 @@ function choose(){
  quick==='late'&&time===0?'Волна 12 · 60 секунд. Уже есть темп III, двойной выстрел, пробитие и рикошет II. Полосатые жилеты отмечают крепких зомби.':
  quick&&time===0?'Выбери «Детонацию» и продержись 60 секунд в орде.':'Бой на паузе. Выбери одну карту.',
  options.map(k=>{
-  const [name,desc]=cardInfo(k,usingBow()),t=branch(k)
+  const [name,info]=cardInfo(k,usingBow()),t=branch(k)
+  const desc=k==='heal'?info+' До +'+(hero.maxHP*.3)+' HP.':info
   const count=t?progressOf(levels,t)+(rank(k)?0:1):0
   const family=t||k
   const hint=isSSS(k)?' · '+pairs[k].slice(0,2).map(id=>cards[id][0]).join(' + '):k==='heal'?'':(t&&!rank(t)?' · '+(count>=3?'Шанс на ':count+'/3 → ')+cards[t][0]:'')+' · Для SSS нужна основа «'+cardInfo(core(family),usingBow())[0]+'» III'
   const tag=isSSS(k)?'SSS':special(k)?'СУПЕР':k==='heal'?'ЛЕЧЕНИЕ':paths[t][0]+' · '+(rank(k)+1)+'/'+maxRank(k)
   return ['<small style="color:'+(t?paths[t][1]:'#ffce77')+'">'+tag+'</small><b>'+name+'</b><span>'+desc+hint+'</span>',()=>{
-   if(k==='heal'){hero.hp=Math.min(hero.maxHP,hero.hp+1);signal('heal',hero,1.47)}
+   if(k==='heal')restoreHealth(name)
    else {levels[k]=rank(k)+1;if(isSSS(k))hero.hasPair=true;if(k==='mag'&&!usingBow())hero.ammo+=8}
-   resume();notify(name);sound(430,950,.08,.23);offerLevel()
+   resume();if(k!=='heal')notify(name);sound(430,950,.08,.23);offerLevel()
   },special(k)?'card hot':'card']
  }))
 }
@@ -372,10 +374,25 @@ function hit(e,b){
  }
  b.life=0
 }
-function hurt(){
- if(hero.immune>0)return
+const baseHit={walker:34,runner:20,tough:45,elite:40,ram:55,acid:15,quake:70,hazard:34}
+function meleeType(e){
+ if(e.big)return ['ram','elite','quake'][e.kind??0]
+ return e.runner?'runner':e.elite?'elite':e.tough?'tough':'walker'
+}
+function restoreHealth(label){
+ if(hero.hp<=0||hero.hp>=hero.maxHP)return
+ const before=hero.hp
+ hero.hp=Math.min(hero.maxHP,Math.round((before+hero.maxHP*.3)*100)/100)
+ notify(label+' · +'+Number((hero.hp-before).toFixed(2))+' HP')
+ signal('heal',hero,1.47)
+}
+function hurt(source='hazard'){
+ if(hero.immune>0||hero.hp<=0)return
  if(hero.guard){cue('shield');hero.guard=false;hero.immune=1;notify("Щит разбит");return}
- hitsTaken++;hero.hp=Math.max(0,Math.round((hero.hp-1+hero.armor)*100)/100);hero.immune=1;signal('hit',hero,.28,{kind:1,a:hero.a+Math.PI});cue(hero.hp>0?'hurt':'death')
+ const amount=Math.round(baseHit[source]*(source==='hazard'?1:difficulty.attack)*(1-hero.armor)*100)
+ hitsTaken++
+ hero.hp=Math.max(0,Math.round(hero.hp*100)-amount)/100
+ hero.immune=1;signal('hit',hero,.28,{kind:1,a:hero.a+Math.PI});cue(hero.hp>0?'hurt':'death')
 }
 function moveEnemy(e,dt){
  if(e.impactAge<.24)e.impactAge+=dt
@@ -410,7 +427,7 @@ function moveEnemy(e,dt){
    e.rush-=dt
    e.x=clamp(e.x+Math.cos(e.direction)*dt*650,-limit,limit)
    e.y=clamp(e.y+Math.sin(e.direction)*dt*650,-limit,limit)
-   if(d<44)hurt()
+   if(d<44)hurt('ram')
    for(const z of mobs)if(!z.big&&dist(z,e)<46){
     const push=angle(e,z)
     z.x+=Math.cos(push)*12;z.y+=Math.sin(push)*12
@@ -420,7 +437,7 @@ function moveEnemy(e,dt){
  }
  if(e.wind>0){
   e.wind-=dt
-  if(e.wind<=0){if(d<e.size+31)hurt();e.cool=.75}
+  if(e.wind<=0){if(d<e.size+31)hurt(meleeType(e));e.cool=.75}
  }else if(d<e.size+20&&!e.cool)e.wind=.4
  else if(d>e.size+13){
   const step=(e.darkBoost?1.55:1)*(fullRun()&&e.big&&d>410?235:e.speed)*dt*(e.slow?1-(e.resist==='ice'?.05:e.runner?.09:.15)*Math.max(1,rank('ice')):1)
@@ -782,6 +799,17 @@ function draw(){
   }
  }
  ctx.restore()
+ const health=String(hero.hp).replace('.',',')
+ hudText('#healthText',health+' / '+hero.maxHP+' HP')
+ hudText('#armorText',Math.round(hero.armor*100)+'%')
+ const fill=$('#healthFill')
+ const percent=hero.hp/hero.maxHP*100
+ const fillKey=percent.toFixed(2)
+ if(fill.dataset.hp!==fillKey){
+  fill.dataset.hp=fillKey
+  fill.style.width=fillKey+'%'
+  fill.className=percent<=30?'danger':percent<=55?'wounded':''
+ }
  if(hero.hp<=0){$('#stats').textContent='Герой пал · Убито '+kills;return}
  // Keep this overlay above particles and independent of world zoom.
  hudText('#pet',helperOn&&city?'Искра · '+Math.max(0,petState.next-time).toFixed(1)+' с':'')
@@ -808,7 +836,7 @@ function draw(){
  }
  const seconds=quick||hero.demo?Math.max(0,Math.ceil(60-time)):practice?Math.floor(time):Math.max(0,Math.ceil(wave*waveLength-time))
  hudText('#bosses',(fullRun()&&wave===15&&seconds===0&&bossKills<(trial?1:3)?'Добей боссов · ':'')+bossStatus())
- hudText('#stats',(testing()?'ТЕСТ · ':'')+'♥ '+Number(hero.hp.toFixed(2))+'/'+hero.maxHP+'  ·  '+(quick||practice?'В'+wave:'Волна '+wave+'/15')+'  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  ·  ☠ '+kills+'  ·  Ур. '+level+(level===20?' MAX':''))
+ hudText('#stats',(testing()?'ТЕСТ · ':'')+(quick||practice?'В'+wave:'Волна '+wave+'/15')+'  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  ·  ☠ '+kills+'  ·  Ур. '+level+(level===20?' MAX':''))
  $('#bar').style.width=(level>=20?100:Math.min(100,xp/need*100))+'%'
  hudText('#loadout',(hero.demo?hero.gun.name+' · Проба  ':hero.campaign?districtId(difficulty.number)+' · '+hero.gun.name+(hero.ammoType==='basic'?'':' · '+ammoTypes[hero.ammoType][0])+' · +'+hero.earned+' кр.  ':'')+Object.entries(levels).map(([k,v])=>(cardInfo(k,usingBow())[0])+(special(k)?'':' '+v)).join('  ·  ')+(hero.reload>0?'  ⟳ Перезарядка':''))
 }

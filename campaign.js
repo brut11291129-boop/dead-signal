@@ -17,7 +17,7 @@ function completeDistrict(){
 }
 function mapDifficulty(number=1){
  const stage=number-1
- return Object.freeze({number,hp:1.085**stage,boss:1.10**stage,spawn:1+Math.min(stage,10)*.018})
+ return Object.freeze({number,attack:1+stage*.015,hp:1.085**stage,boss:1.10**stage,spawn:1+Math.min(stage,10)*.018})
 }
 let difficulty=mapDifficulty(1)
 // Per wave: enemies/s, health, base speed, runners %, bruisers %, elemental elites %.
@@ -69,11 +69,13 @@ function activeBossAttack(e,dt,d,a){
   const c=e.cast,t=time-c.start
   if(e.kind===1){
    for(let i=0;i<3;i++)if(t>=1.48+i*.31&&t-dt<1.48+i*.31)cue('acid')
-   for(let i=0;i<3;i++)if(t>=1.48+i*.31&&t<3.86&&dist(hero,c.sites[i])<37)hurt()
+   for(let i=0;i<3;i++)if(t>=1.48+i*.31&&t<3.86&&dist(hero,c.sites[i])<37)hurt('acid')
   }else{
    const r=dist(hero,c.center),delta=angle(c.center,hero)-c.safe
    if(t>=1.65&&t-dt<1.65)cue('quake')
-   if(t>=1.65&&t<3.55&&Math.abs(r-(t-1.65)*158)<10&&Math.cos(delta)<Math.cos(.57))hurt()
+   if(!c.hitHero&&t>=1.65&&t<3.55&&Math.abs(r-(t-1.65)*158)<10&&Math.cos(delta)<Math.cos(.57)){
+    c.hitHero=true;hurt('quake')
+   }
   }
   if(t>=4){e.cast=null;e.next=e.kind===1?1.9:1.45}
   return true

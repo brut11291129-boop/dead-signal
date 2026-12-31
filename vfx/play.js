@@ -39,7 +39,7 @@ function advancePickups(dt){
   }
   if(!item.fly||time-item.fly<item.duration)return true
   if(item.med){
-   hero.hp=Math.min(hero.maxHP,hero.hp+1);notify('Аптечка · +1 здоровье');signal('heal',hero,1.47)
+   restoreHealth('Аптечка')
   }else if(level<20)xp=Math.round((xp+(item.elite?5:1)*hero.xpFactor)*100)/100
   count++
   return false
@@ -65,10 +65,10 @@ function training(kind){
 function trainingHit(dt){
  const t=time%5
  if(practice===1){
-  for(const [i,[x,y]] of acidSites.entries())if(t>=1.48+i*.31&&t<3.86&&dist(hero,{x,y})<37)hurt()
+  for(const [i,[x,y]] of acidSites.entries())if(t>=1.48+i*.31&&t<3.86&&dist(hero,{x,y})<37)hurt('acid')
  }else{
   const d=dist(hero,boss),a=Math.atan2(hero.y,18-hero.x)-.55
-  if(t>=1.65&&t<3.55&&Math.abs(d-(t-1.65)*158)<9&&Math.cos(a)<Math.cos(.57))hurt()
+  if(t>=1.65&&t<3.55&&Math.abs(d-(t-1.65)*158)<9&&Math.cos(a)<Math.cos(.57))hurt('quake')
  }
 }
 const acidSites=[[-83,5],[-29,-57],[23,28]]

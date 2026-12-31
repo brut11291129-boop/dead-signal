@@ -1,8 +1,9 @@
 'use strict'
 const profileKey='dead-signal.outpost.v2'
 const perkIds=['damage','hp','speed','reload','crit','critical','run','pickup','armor','xp','luck']
+const maxHealth=rank=>100+rank*10
 const units=[5,10,2,-2,1,5,1.5,5,2,2,3]
-const perks=Object.fromEntries(prices.map(([name,bonus,steps],i)=>[perkIds[i],[name,steps.length,n=>(!n?'':i===8?'−':units[i]>0?'+':'')+(n?n*units[i]:0).toLocaleString('ru-RU')+([4,5].includes(i)?' п.п.':'%'),steps,bonus]]))
+const perks=Object.fromEntries(prices.map(([name,bonus,steps],i)=>[perkIds[i],[name,steps.length,n=>i===1?maxHealth(n)+' HP':i===8?2*n+'%':(!n?'':i===8?'−':units[i]>0?'+':'')+(n?n*units[i]:0).toLocaleString('ru-RU')+([4,5].includes(i)?' п.п.':'%'),steps,bonus]]))
 const ammoTypes={
  basic:['Стандартные',0,'Без дополнительного эффекта'],
  armorPierce:['Бронебойные',250,'+20% урона по тяжёлым и элите'],
@@ -64,10 +65,10 @@ const upgradeCost=k=>perks[k][3][profile[k]]??Infinity
 const wallet=()=>profile.credits.toLocaleString('ru-RU')+' кр.'+(testing()?'':temporary?' · Только на эту сессию':'')
 function loadout(active){
  const p=active?profile:newProfile(),gun=weapons[p.gun]
- return {gun,weapon:p.gun,maxHP:(30+p.hp*3)/10,ammo:gun.size,ammoType:p.ammo,
+ return {gun,weapon:p.gun,maxHP:maxHealth(p.hp),ammo:gun.size,ammoType:p.ammo,
   damageFactor:1+p.damage*.05,speedFactor:1+p.speed*.02,reloadFactor:1-p.reload*.02,
   critBonus:p.crit*.01,critPower:p.critical*.05,moveSpeed:170*(1+p.run*.015),
-  pickupRadius:39*(1+p.pickup*.05),armor:p.armor*.02,xpFactor:1+p.xp*.02,luck:p.luck*.03}
+  pickupRadius:39*(1+p.pickup*.05),armor:p.armor*2/100,xpFactor:1+p.xp*.02,luck:p.luck*.03}
 }
 function earn(amount){
  if(!hero.campaign||!fullRun()||trial||state!=='play')return
@@ -134,9 +135,11 @@ function shop(){
   for(const [id,[name,max,format,steps,bonus]] of Object.entries(perks)){
    const n=profile[id],done=n===max,cost=upgradeCost(id)
    const change=format(n)+(done?'':' → '+format(n+1))
+   const detail=id==='hp'?'Аптечка · '+maxHealth(n)*.3+' → '+maxHealth(n+1)*.3+' HP':
+    id==='armor'?'Урон обычного зомби на первой карте · '+(34*(100-2*n)/100).toLocaleString('ru-RU')+' → '+(34*(98-2*n)/100).toLocaleString('ru-RU')+' HP':bonus
    const footer=done?'<strong>Максимум</strong>':priceBadge(cost)
    actions.push(['<div class="perkHead">'+perkIcon(id)+'<small>'+n+' / '+max+'</small></div><b>'+name+'</b><span>'+change+'</span><div class="perkFoot"><i style="--pct:'+100*n/max+'%"></i>'+footer+'</div>',
-    e=>confirmPurchase(id,name,change+'<br>'+bonus,cost,e),'card perk '+id+(profile.credits<cost?' short':''),done])
+    e=>confirmPurchase(id,name,change+'<br>'+detail,cost,e),'card perk '+id+(profile.credits<cost?' short':''),done])
   }
  }else{
   const guns=tab==='guns'

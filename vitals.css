@@ -1,0 +1,10 @@
+#vitals{display:flex;align-items:center;gap:7px;max-width:min(310px,calc(100% - 154px));font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;margin:0 0 4px;line-height:20px}
+#healthTrack{flex:1;position:relative;overflow:hidden;height:21px;border-radius:6px;border:1px solid #ffffff50;background:#330e1dec;box-shadow:0 1px 5px #0007}
+#healthFill{height:100%;background:linear-gradient(#38c38c,#108061)}
+#healthFill.wounded{background:linear-gradient(#e9aa45,#a85c10)}
+#healthFill.danger{background:linear-gradient(#ff6168,#ac1a3e)}
+#healthText{position:absolute;inset:0;text-align:center;line-height:19px;color:white;text-shadow:0 1px 3px #001c22,0 0 3px #082126}
+#armorText{display:flex;align-items:center;gap:4px;padding:0 6px;border-radius:6px;background:#0e223beb;color:#c1e6ff;border:1px solid #89c9f96b}
+#armorText:before{content:'';display:block;width:12px;height:14px;background:linear-gradient(90deg,#c9eeff 50%,#77b9ef 50%);clip-path:polygon(50% 0,100% 17%,93% 67%,76% 85%,50% 100%,24% 85%,7% 67%,0 17%)}
+@media(max-width:425px),(max-height:440px){#vitals{font-size:11px;gap:4px}#armorText{padding:0 4px}#hud #progress{margin-top:4px}}
+@media(max-width:350px){#vitals{font-size:10px}#armorText:before{width:9px;height:11px}}
