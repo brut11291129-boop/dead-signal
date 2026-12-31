@@ -162,6 +162,19 @@ function createLiveFX(T,scene,camera,tactical,crowd){
    const v=dir(b.a),head=pos(b,b.h)
    const tail=Math.min(39,b.travel),start=head.clone().addScaledVector(v,-tail)
    start.y=Math.max(34,b.launchHeight+(b.travel-tail)*b.slope)
+   if(b.plasma){
+    w.ray(head,start,4.2,0x6844ff,.95)
+    w.ray(head,start,2.1,0x3efcff,1.3)
+    w.glow(head,38,0x14dcff,2.4);w.glow(head,15,0xeeffff,3)
+    if(!low)for(const side of [-1,1]){
+     const p=head.clone().lerp(start,.44)
+     const phase=b.travel*.14
+     p.y+=side*4*Math.cos(phase)
+     p.addScaledVector(dir(b.a+Math.PI/2),side*4*Math.sin(phase))
+     w.ray(head,p,1.4,0x85eaff);w.ray(p,start,1,0xb755ff)
+    }
+    continue
+   }
    if(b.bow&&arrows.count<64){
     flight.position.copy(head)
     flight.rotation.set(-Math.atan(b.h>34?b.slope:0),Math.PI/2-b.a,0,'YXZ')
@@ -176,7 +189,26 @@ function createLiveFX(T,scene,camera,tactical,crowd){
   for(const f of roundFX){
    const a=stamp-f.begin
    if(a>f.length)continue
-   if(f.type==='shot'){
+   if(f.type==='ionShot'){
+    const p=pos(f,f.h),k=cap(1-a/f.length)
+    w.glow(p,51,0x00dfff,k*2.7);w.glow(p,21,0xf2ffff,k*3)
+    w.ray(p,p.clone().addScaledVector(dir(f.a),19*k),4*k,0x99ffff)
+    r.glow(pos(f,2),84,0x0ddfff,.58*k,true)
+   }else if(f.type==='ionBurst'){
+    const t=cap(a/f.length),k=1-t,d=f.radius*(1-k*k*k),p=pos(f,25)
+    r.glow(pos(f,1.6),f.radius*2.5,0x6736ff,k*.85,true)
+    r.hoop(f.x,2,f.y,d,0x33faff,k*.94)
+    w.glow(p,105*k,0x045cff,2*k);w.glow(p,56*k,0x62ffff,3*k)
+    if(!low)r.hoop(f.x,6+20*t,f.y,d*.72,0xaf69ff,k*.66)
+    for(let i=0;i<(low?5:10);i++){
+     const v=dir(f.angle+i*2.4+f.begin*5),l=d*(.49+.46*Math.sin(i*31+1)**2)
+     const end=p.clone().addScaledVector(v,l)
+     end.y+=t*(48+26*Math.cos(i*13)-71*t)
+     const from=end.clone().lerp(p,.35*k)
+     w.ray(from,end,k*2.1,i%2?0xa285ff:0x63fbff,k*1.6)
+     if(!low)w.glow(end,11,0x51caff,k)
+    }
+   }else if(f.type==='shot'){
     if(!f.origin)f.origin=f.h?pos(f,f.h):muzzle.clone()
     w.fire(f.origin,dir(f.a),a,f.begin*10,low)
    }else if(f.type==='hit')w.impact(pos(f,f.h),dir(f.a),a,f.kind,f.begin*10,low)

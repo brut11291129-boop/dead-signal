@@ -52,7 +52,7 @@ function fitArms(T,model,root){
   g.setIndex(keep)
  })
  const sets={}
- for(const id of ['rifle','shotgun','lmg','bow']){
+ for(const id of ['rifle','shotgun','lmg','bow',...(armsData.plasma?['plasma']:[])]){
   const prop=propMesh(T,id)
   if(id==='bow')sets[id]=[prop,propMesh(T,'string'),propMesh(T,'arrow')]
   else{const mag=propMesh(T,id+'Mag');sets[id]=[prop,mag,mag.clone()]}
@@ -85,11 +85,14 @@ function fitArms(T,model,root){
  const tip=new T.Object3D()
  tip.position.set(-42*scale,697*scale,475*scale)
  sets.lmg[0].add(tip)
+ const ionTip=new T.Object3D()
+ ionTip.position.set(-42*scale,698*scale,468*scale)
+ sets.plasma?.[0].add(ionTip)
  const muzzle=model.getObjectByName('Muzzle')
  root.userData.props=sets
  root.userData.arm=id=>{
   root.userData.weapon=id
-  root.userData.muzzle=id==='lmg'?tip:muzzle
+  root.userData.muzzle=id==='plasma'?ionTip:id==='lmg'?tip:muzzle
   for(const key in sets)for(const m of sets[key])m.visible=key===id
  }
  root.userData.arm('rifle')
@@ -217,8 +220,8 @@ function armRig(T,model,rig,sets,scale){
   const [gun,spent,fresh]=sets[id]
   const at=(part,x,y,z)=>model.worldToLocal(part.localToWorld(new V(x,y,z).multiplyScalar(scale))).divideScalar(scale)
   const relative=part=>worldQ(part)
-  const box=id==='lmg',width=box?1:id==='shotgun'?.14:0
-  const socket=part=>at(part,-42,697-(box?62:id==='shotgun'?47:54),id==='rifle'?258:box?256:251)
+  const box=id==='lmg',width=box?1:(id==='shotgun'||id==='plasma')?.14:0
+  const socket=part=>at(part,-42,697-(box?62:(id==='shotgun'||id==='plasma')?47:54),id==='rifle'?258:box?256:251)
   const home=at(gun,-42,693,304)
   const leave=ramp(0,12,t),returning=ramp(52,60,t),onMag=leave-returning
   const switchMag=ramp(23.5,32.5,t),belt=ramp(21,34,t)*(1-ramp(35,49,t))

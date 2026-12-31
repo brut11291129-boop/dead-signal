@@ -16,7 +16,8 @@ const weapons={
  rifle:{price:0,info:'30 патронов · средняя дистанция',name:'Автомат',size:30,power:17,delay:.108,reload:1.2,range:385},
  shotgun:{price:100,info:'8 патронов · 5 дробин за выстрел',name:'Дробовик',size:8,power:26,delay:.43,reload:1.45,range:300},
  lmg:{price:150,info:'Короб на 100 · 1000 выстр./мин · смена за 3,8 с',name:'Пулемёт',size:100,power:13,delay:.06,reload:3.8,range:390},
- bow:{price:90,info:'Бесконечные стрелы · автонатяжение · пробивает две цели',name:'Лук',size:1,power:105,delay:.45,reload:0,range:425}
+ plasma:{premium:true,info:'12 зарядов · взрыв по площади',name:'Плазменная винтовка',size:12,power:49,delay:.27,reload:1.75,range:405},
+ bow:{premium:true,info:'Бесконечные стрелы · автонатяжение · пробивает две цели',name:'Лук',size:1,power:105,delay:.45,reload:0,range:425}
 }
 const owns=id=>profile.unlocked.includes(id)
 const usingBow=()=>hero.gun===weapons.bow
@@ -56,9 +57,12 @@ function loadProfile(){
 const mainProfile=loadProfile()
 let profile=mainProfile
 const testing=()=>false
+// A trial is available for this page session only. Never persist an entitlement.
+let lastOwnedGun=mainProfile.gun
 function saveProfile(){
  if(testing())return
- try{localStorage.setItem(profileKey,JSON.stringify(profile));temporary=false}
+ if(owns(profile.gun))lastOwnedGun=profile.gun
+ try{localStorage.setItem(profileKey,JSON.stringify({...profile,gun:lastOwnedGun}));temporary=false}
  catch{temporary=true}
 }
 const upgradeCost=k=>perks[k][3][profile[k]]??Infinity
@@ -84,6 +88,7 @@ function buy(id){
   const gun=Object.hasOwn(weapons,id),owned=gun?profile.unlocked:profile.rounds
   const cost=gun?weapons[id].price:ammoTypes[id][1]
   if(!owned.includes(id)){
+   if(gun&&weapons[id].premium)return
    if(profile.credits<cost)return
    profile.credits-=cost;owned.push(id)
    if(id==='shotgun')profile.owned=true
@@ -101,12 +106,18 @@ function confirmPurchase(id,name,details,cost,selection){
  const dialog=document.createElement('dialog')
  dialog.id='purchase'
  dialog.setAttribute('aria-labelledby','purchaseName')
- const enough=profile.credits>=cost
+ const trial=weapons[id]?.premium&&!owns(id)
+ const enough=trial||profile.credits>=cost
  const balance=enough?'Останется '+(profile.credits-cost).toLocaleString('ru-RU'):'Не хватает '+(cost-profile.credits).toLocaleString('ru-RU')
  const rank=perks[id]?'Улучшение · '+(profile[id]+1)+' / '+perks[id][1]:weapons[id]?'Оружие':'Боеприпасы'
  dialog.innerHTML='<small>'+rank+'</small><h2 id="purchaseName">'+name+'</h2><div class="detail">'+details+'</div>'+
   '<div class="payment">'+priceBadge(cost)+'<div>Баланс '+profile.credits.toLocaleString('ru-RU')+'<br><b>'+balance+'</b></div></div>'+
   '<div class="decision"><button class="alt" autofocus>Отмена</button><button class="buyNow">Купить</button></div>'
+ if(trial){
+  dialog.querySelector('small').textContent='Премиум · Тест'
+  dialog.querySelector('.payment').textContent='Бесплатно до перезагрузки страницы. Доступны полные забеги. Деньги и кредиты не списываются.'
+  dialog.querySelector('.buyNow').textContent='Испытать'
+ }
  const confirm=dialog.querySelector('.buyNow')
  confirm.disabled=!enough
  card.classList.add('pending')
@@ -122,7 +133,7 @@ function confirmPurchase(id,name,details,cost,selection){
   if(!dialog.open||confirm.disabled||!card.isConnected||state!=='shop')return
   confirm.disabled=true
   dialog.close()
-  buy(id)
+  if(trial){profile.gun=id;shop()}else buy(id)
  }
  $('#overlay').append(dialog)
  dialog.showModal()
@@ -146,10 +157,11 @@ function shop(){
   for(const [id,v] of Object.entries(guns?weapons:ammoTypes)){
    const equipped=(guns?profile.gun:profile.ammo)===id,locked=!(guns?profile.unlocked:profile.rounds).includes(id)
    const [name,cost,info]=guns?[v.name,v.price,v.info]:v
-   const footer=locked?priceBadge(cost):'<strong>'+(equipped?'Выбрано':'Взять')+'</strong>'
+   const premium=guns&&v.premium
+   const footer=premium?'<strong>◆ '+(equipped?(locked?'Тест активен':'Выбрано'):locked?'Испытать':'Взять')+'</strong>':locked?priceBadge(cost):'<strong>'+(equipped?'Выбрано':'Взять')+'</strong>'
    const art=guns?'<canvas class="weaponModel" width="840" height="420" data-weapon="'+id+'" aria-hidden="true"></canvas>':'<small>БОЕПРИПАСЫ</small>'
-   actions.push([art+'<b>'+name+'</b><span>'+info+'</span>'+footer,
-    e=>locked?confirmPurchase(id,name,info,cost,e):!equipped&&buy(id),'card gun'+(guns?' weaponCard':'')+(equipped?' equipped':locked&&profile.credits<cost?' short':''),equipped&&!guns])
+   actions.push([art+(premium?'<small class="premiumTag">ПРЕМИУМ</small>':'')+'<b>'+name+'</b><span>'+info+'</span>'+footer,
+    e=>locked&&!equipped?confirmPurchase(id,name,info,cost??0,e):!equipped&&buy(id),'card gun'+(guns?' weaponCard':'')+(premium?' premium':'')+(equipped?' equipped':locked&&profile.credits<cost?' short':''),equipped&&!guns])
   }
  }
  actions.push(['В меню',menu,'alt'],['Выбрать карту',districtMenu])

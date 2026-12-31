@@ -5,7 +5,7 @@ const combatAudio=(()=>{
  const rate=24000,cache=new Map(),voices=new Set(),next=new Map(),decoded=new Map()
  let context,bus,pitchSeed=77
  const channels={},levelsByGroup={},groups={
-  shooting:['Стрельба','rifle lmg bow shotgun tower hit crit pierce bounce rail volley reload'],
+  shooting:['Стрельба','rifle lmg bow ionShot ionBurst shotgun tower hit crit pierce bounce rail volley reload'],
   elements:['Стихии','bolt freeze det surge storm'],
   sss:['SSS-способности','plasma blizzard coil web steam lava meteor shard avalanche overload'],
   monsters:['Монстры','ram acid quake fall bossDeath']
@@ -44,6 +44,8 @@ const combatAudio=(()=>{
   rail:[['bang',0,.98,1.16],['ric',.023,.39,.77,.41],['air',.04,.63,1.18]],
   volley:[['shot',0,1,1.13],['shot',.042,.87,.91],['case',.114,.43]],
   reload:[['mag',0,1,1.29],['lock',.254,.86,1.19]],tower:[['shot',0,1,.91],['clack',.033,.49]],
+  ionShot:[['zap',0,.82,1.28,.19],['tesla',.012,.46,1.61,.14],['lock',0,.4,1.44]],
+  ionBurst:[['blast',0,.65,1.58,.26],['spark',.02,.52,.79,.18],['air',.03,.39,1.27,.24]],
   rifle:[['shot',0,.91,1.08],['lock',.018,.43,1.45]],lmg:[['shot',0,1,.85],['clack',.03,.58,.83]],
   shotgun:[['shotgun',0,1,.89],['bang',.008,.48,.86],['mag',.18,.34,1.27]],
   bow:[['string',0,1],['arrow',.012,.64],['air',.031,.41,1.07]],
@@ -102,7 +104,7 @@ const combatAudio=(()=>{
  // Level, minimum interval, priority. Reserve capacity for boss and player cues.
  const mix={hit:[.073,.092,0],crit:[.137,.14,1],fall:[.068,.43,0],pierce:[.09,.135,0],bounce:[.077,.21,1],
   bolt:[.16,.226,2],freeze:[.20,.52,2],det:[.26,.32,3],storm:[.14,1.22,3],surge:[.22,.84,3],
-  rifle:[.15,.048,2],lmg:[.135,.045,2],shotgun:[.24,.15,2],bow:[.19,.13,2],
+  ionShot:[.18,.065,2],ionBurst:[.155,.095,2],rifle:[.15,.048,2],lmg:[.135,.045,2],shotgun:[.24,.15,2],bow:[.19,.13,2],
   volley:[.144,.21,2],guard:[.17,.4,4],reload:[.128,.19,1],rail:[.125,.23,2],tower:[.16,.065,1],hurt:[.34,.4,4],death:[.34,.7,4],
   ram:[.29,.55,4],quake:[.36,.74,4],acid:[.19,.25,4],heal:[.18,.4,4],level:[.14,.6,4],shield:[.19,.4,4]}
  function play(ctx,key,solo=false){
@@ -141,7 +143,7 @@ const combatAudio=(()=>{
 function soundGallery(){
  const choices={bolt:'Молния',freeze:'Заморозка',surge:'Грозовой фронт',storm:'Полярная буря',det:'Детонация',rail:'Рельсотрон',bounce:'Рикошет',crit:'Крит',pierce:'Пробитие',volley:'Перекрёстный огонь',ram:'Таран',acid:'Кислотник',quake:'Колосс'}
  for(const [key,pair] of Object.entries(pairs))choices[key]='SSS · '+pair[2]
- Object.assign(choices,{rifle:'Автомат',lmg:'Пулемёт',bow:'Лук',shotgun:'Дробовик',hit:'Попадание',reload:'Перезарядка',tower:'Пулемёт башни',guard:'Защита',shield:'Разрушение щита',hurt:'Ранение',fall:'Падение зомби',death:'Гибель',heal:'Лечение',level:'Новый уровень'})
+ Object.assign(choices,{ionShot:'Плазменная винтовка',ionBurst:'Взрыв плазмы',rifle:'Автомат',lmg:'Пулемёт',bow:'Лук',shotgun:'Дробовик',hit:'Попадание',reload:'Перезарядка',tower:'Пулемёт башни',guard:'Защита',shield:'Разрушение щита',hurt:'Ранение',fall:'Падение зомби',death:'Гибель',heal:'Лечение',level:'Новый уровень'})
  const listen=key=>{
   if(!audio)audio=new AudioContext()
   audio.resume().then(()=>combatAudio.play(audio,key,true))

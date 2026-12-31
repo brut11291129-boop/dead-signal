@@ -291,13 +291,25 @@ function hit(e,b){
  const critical=Math.random()<Math.max(rank('crit')*.15,rank('det')*.18)+hero.critBonus
  const explode=critical&&e.burn>0&&rank('det')&&!b.volley.exploded
  if(!city)fx.push({x:b.x,y:b.y-16,t:.15,max:.15,spark:true,a:b.a,critical})
- signal('hit',b,.5,{h:b.h,kind:critical?2:b.ricochet?4:rank('pierce')?3:1,a:b.a})
- cue(critical?'crit':b.pierce>0?'pierce':'hit')
+ if(!b.plasma||critical)signal('hit',b,.5,{h:b.h,kind:critical?2:b.ricochet?4:rank('pierce')?3:1,a:b.a})
+ cue(b.plasma?'ionBurst':critical?'crit':b.pierce>0?'pierce':'hit')
  e.impactAge=0;e.impactAngle=b.a
  const hunt=e===focus||e.big&&rank('hunt')===3
  const ammo=hero.ammoType
  const bonus=ammo==='armorPierce'&&e.tough?1.2:ammo==='hollow'&&!e.big&&!e.tough?1.1:1
  damage(e,b.power*bonus*(rank('fuse')&&e.burn?1.3:1)*(rank('brittle')&&e.slow?1.3:1)*(hunt?1+.2*rank('hunt'):1)*(rank('caliber')===3&&(e.big||e.tough)?1.25:1)*(critical?(rank('crit')===3?3:2)+hero.critPower:1))
+ if(b.plasma){
+  const radius=72
+  // Each direct contact emits one pulse. Splash doesn't trigger cards or further pulses.
+  signal('ionBurst',e,.34,{radius,angle:b.a})
+  const walls=hasLayout()
+  for(const z of mobs){
+   if(z===e||z.hp<=0)continue
+   const d2=(z.x-e.x)**2+(z.y-e.y)**2
+   if(d2>=radius*radius||walls&&marketBlocked(e.x,e.y,z.x,z.y,0,true))continue
+   damage(z,b.power*(.52-.31*Math.sqrt(d2)/radius))
+  }
+ }
  if(ammo==='incendiary'&&Math.random()<.1)e.burn=Math.max(e.burn,2)
  if(ammo==='cold'&&Math.random()<.15)e.slow=Math.max(e.slow,1.6)
  if(rank('fire'))e.burn=rank('fire')===3?5:3
@@ -449,7 +461,7 @@ function shoot(dt){
  // Preserve the fraction of a step after a cooldown expires, but never bank idle time.
  let carry=hero.fire>0?Math.min(0,hero.fire-dt):0
  hero.fire-=dt
- const bow=usingBow(),speed=bow?620:920
+ const bow=usingBow(),plasma=hero.weapon==='plasma',speed=bow?620:plasma?780:920
  const capacity=magSize()
  if(hero.reload>0){
   hero.reload-=dt
@@ -504,14 +516,14 @@ function shoot(dt){
   const rail=!offset&&!spread&&rank('rail')&&hero.shots%4===0
   if(rail)cue('rail')
   const sssColor=over?0xff408a:rail?(rank('lava')?0xff7750:rank('coil')||rank('shard')?0x56f2f0:0):0
-  bullets.push({...origin,bow,speed,rail,over,sssColor,sssStart:sssColor?origin:null,launchHeight:origin.h,slope:(34-origin.h)/Math.max(40,dist(origin,point)),travel:0,near:true,a:aimAngle+offset+spread,life:bow?.7:shotgun?.34:.43,volley,
+  bullets.push({...origin,bow,plasma,speed,rail,over,sssColor,sssStart:sssColor?origin:null,launchHeight:origin.h,slope:(34-origin.h)/Math.max(40,dist(origin,point)),travel:0,near:true,a:aimAngle+offset+spread,life:plasma?.55:bow?.7:shotgun?.34:.43,volley,
    power:power*(rail?4:over?2.25:Math.abs(offset)===.13?.85:offset?[0,.45,.75,.75][rank('double')]:1),
    seen:new Set(),bounce:over||rail?0:rank('bounce'),pierce:rail?7:Math.max(over?2:0,rank('pierce')+(bow?1+Number(rank('mag')===3):0))})
  }
  if(bow){cue('bow');return}
- signal('shot',origin,.81,{a:aimAngle,h:origin.h})
+ signal(plasma?'ionShot':'shot',origin,plasma?.125:.81,{a:aimAngle,h:origin.h})
  recoil=1
- cue(shotgun?'shotgun':hero.gun===weapons.lmg?'lmg':'rifle')
+ cue(plasma?'ionShot':shotgun?'shotgun':hero.gun===weapons.lmg?'lmg':'rifle')
  if(--hero.ammo===0){
   hero.reloadDuration=hero.gun.reload*hero.reloadFactor*(1-.2*rank('reload'))
   hero.reload=hero.reloadDuration+carry
@@ -771,6 +783,7 @@ function draw(){
  if(!city)for(const b of bullets){
   if(city&&!b.ricochet&&b.life>.43-49/920)continue
   ctx.save();ctx.translate(b.x,b.y-(city?26:16));ctx.rotate(b.a)
+  if(b.plasma){rect(-25,-3,27,6,'#38e9ff');rect(-10,-2,14,4,'white');ctx.restore();continue}
   if(b.bow){rect(-20,-1,20,2,'#deac5e');rect(-19,-3,5,6,'#57dbee');rect(-3,-2,4,4,'#ddeeff');ctx.restore();continue}
   rect(-20,-1.5,23,3,rank('fire')?'#ff812e':'#ffdd72');rect(-7,-1,10,2,'#fff')
   ctx.restore()
