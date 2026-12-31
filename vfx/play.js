@@ -4,8 +4,8 @@ let helperOn=true,petState,practice=0,deathAge=0,roundFX=[]
 function signal(type,p=hero,length=1,extra={}){
  if(audio){
   if(type==='sss')cue(extra.key)
-  else if(type===0)cue('fire')
-  else if(type===1)cue(!extra.target?'storm':extra.target.freeze?'freeze':'ice')
+  else if(type===1&&!extra.target)cue('storm')
+  else if(type===1&&extra.target.freeze&&!extra.target.frostSound){cue('freeze');extra.target.frostSound=true}
   else if(type===2)cue(extra.surge?'surge':'bolt')
   else if(type===3)cue('det')
   else if(type==='heal'||type==='level')cue(type)

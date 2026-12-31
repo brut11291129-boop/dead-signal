@@ -11,25 +11,8 @@ let width,height,scale,state,hero,time,wave,spawnIn,boss,focus,quick,kills,explo
 let fallen=[],lookIndex=[0,0]
 let mobs,bullets,items,fx,levels,level,xp,need,noticeUntil,stick,aim,manual
 let keys=new Set(),audio
-let noise,sector,recoil
+let sector,recoil
 function cue(key){if(audio)combatAudio.play(audio,key)}
-function crack(volume,duration,frequency){
- if(platform.muted||!audio||audio.state!=='running')return
- if(!noise){
-  noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
-  const samples=noise.getChannelData(0)
-  for(let i=0;i<samples.length;i++)samples[i]=random(2)-1
- }
- const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
- const now=audio.currentTime
- src.buffer=noise
- filter.frequency.setValueAtTime(frequency,now)
- filter.frequency.exponentialRampToValueAtTime(190,now+duration)
- gain.gain.setValueAtTime(volume,now)
- gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
- src.connect(filter).connect(gain).connect(combatAudio.output(audio))
- src.start(now);src.stop(now+duration)
-}
 function resize(){
  width=innerWidth;height=innerHeight
  const ratio=Math.min(1.6,devicePixelRatio)
@@ -379,6 +362,7 @@ function moveEnemy(e,dt){
  if(e.impactAge<.24)e.impactAge+=dt
  const d=dist(e,hero),a=angle(e,hero)
  for(const k of ['burn','slow','freeze','flash','cool'])e[k]=Math.max(0,e[k]-dt)
+ if(!e.freeze)e.frostSound=false
  if(e.burn){
   const flash=e.flash
   damage(e,Math.max(1,rank('fire'))*5*dt*(e.resist==='fire'?.35:1))
@@ -481,12 +465,10 @@ function shoot(dt){
    power:power*(rail?4:over?2.25:Math.abs(offset)===.13?.85:offset?[0,.45,.75,.75][rank('double')]:1),
    seen:new Set(),bounce:over||rail?0:rank('bounce'),pierce:rail?7:Math.max(over?2:0,rank('pierce')+(bow?1+Number(rank('mag')===3):0))})
  }
- if(bow){sound(620,114,.095,.15);sound(1260,420,.025,.08);return}
+ if(bow){cue('bow');return}
  signal('shot',origin,.81,{a:aimAngle,h:origin.h})
  recoil=1
- if(shotgun)crack(.32,.23,3100)
- else crack(.18,.115,6800)
- sound(205,51,.14,.12)
+ cue(shotgun?'shotgun':hero.gun===weapons.lmg?'lmg':'rifle')
  if(--hero.ammo===0){
   hero.reloadDuration=hero.gun.reload*hero.reloadFactor*(1-.2*rank('reload'))
   hero.reload=hero.reloadDuration+carry

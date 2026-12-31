@@ -147,7 +147,7 @@ function areaTick(dt){
  const cycle=period=>{area.phase=time%period;return Math.floor(time/period)}
  const within=(p,u)=>dist(p,u)<p.r
  const burst=(p,r)=>area.effects.push({x:p.x,y:p.y,r,t:time})
- const fire=(p,r,power)=>{cue(n===8?'fire':'det');zoneImpact(u=>dist(p,u)<r,power);burst(p,r)}
+ const fire=(p,r,power)=>{if(n!==8)cue('det');zoneImpact(u=>dist(p,u)<r,power);burst(p,r)}
  const pick=()=>pads.filter(p=>p!==area.safe).reduce((a,b)=>dist(hero,a)<dist(hero,b)?a:b)
  area.effects=area.effects.filter(e=>time-e.t<.65)
  switch(n){
