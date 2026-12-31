@@ -159,7 +159,14 @@ canvas.onpointerdown=e=>{
  sync()
 }
 $('#build').onclick=()=>{if(g.buy(selected))sync()}
-$('#go').onclick=()=>{if(g.phase==='build')g.start();else paused=!paused;sync()}
+let towerAudio
+$('#go').onclick=()=>{
+ if(window.AudioContext){
+  towerAudio??=new AudioContext()
+  if(typeof platform==='undefined')towerAudio.resume()
+  else platform.sound()
+ }
+ if(g.phase==='build')g.start();else paused=!paused;sync()}
 $('#speed').onclick=()=>{speed=speed%3+1;sync()}
 function restart(){
  g=defenseGame();paused=false;selected=1;resetUntil=0;$('#reset').textContent='Заново';sync()
@@ -194,6 +201,7 @@ function draw(){
   trim.forEach((o,j)=>o.visible=t.level>j+1)
   line.visible=flash.visible=!!a&&g.time-a.time<.105
   if(!line.visible)return
+  if(t.lastSound!==a&&!paused){t.lastSound=a;combatAudio.play(towerAudio,'tower')}
   const p=new V(t.x+46*Math.cos(a.dir),54,t.z+46*Math.sin(a.dir)),q=new V(a.x,a.y,a.z)
   line.position.lerpVectors(p,q,.5);line.scale.set(p.distanceTo(q),1.85,1.85)
   line.quaternion.setFromUnitVectors(new V(1,0,0),q.sub(p).normalize())
@@ -205,8 +213,11 @@ function frame(now){
  sampleFrameRate(now)
  const dt=Math.min(.12,(now-last)/1000);last=now
  if(!platform.locked&&!paused&&g.phase==='play'){
+  const health=g.hearts,killed=g.kills
   carry+=dt*speed
   while(carry>=1/60){g.tick(1/60);carry-=1/60}
+  if(g.hearts<health)combatAudio.play(towerAudio,'hurt')
+  if(g.kills>killed)combatAudio.play(towerAudio,'fall')
  }else if(g.phase==='build')g.fallen=g.fallen.filter(e=>(e.fallAge+=dt)<1.55)
  if(resetUntil&&now>resetUntil){resetUntil=0;$('#reset').textContent='Заново'}
  const next=[g.phase,g.wave,g.gold,g.hearts,g.sent,g.enemies.length,crowd.loaded].join('/')
@@ -216,6 +227,6 @@ function frame(now){
 new ResizeObserver(resize).observe(canvas)
 resize();requestAnimationFrame(frame)
 
-platform.connect({loaded:()=>crowd.loaded&&road.image,audio:()=>null,pause:()=>{
+platform.connect({loaded:()=>crowd.loaded&&road.image,audio:()=>towerAudio,pause:()=>{
  if(g.phase==='play'){paused=true;sync()}
 }})

@@ -147,7 +147,7 @@ function areaTick(dt){
  const cycle=period=>{area.phase=time%period;return Math.floor(time/period)}
  const within=(p,u)=>dist(p,u)<p.r
  const burst=(p,r)=>area.effects.push({x:p.x,y:p.y,r,t:time})
- const fire=(p,r,power)=>{zoneImpact(u=>dist(p,u)<r,power);burst(p,r)}
+ const fire=(p,r,power)=>{cue(n===8?'fire':'det');zoneImpact(u=>dist(p,u)<r,power);burst(p,r)}
  const pick=()=>pads.filter(p=>p!==area.safe).reduce((a,b)=>dist(hero,a)<dist(hero,b)?a:b)
  area.effects=area.effects.filter(e=>time-e.t<.65)
  switch(n){
@@ -164,7 +164,7 @@ function areaTick(dt){
    if(time>=p.ready&&within(p,hero)){p.ready=time+24;p.siren=time+1}
    if(p.siren&&time>=p.siren){
     for(const e of mobs)if(!e.big&&dist(e,p)<228)e.freeze=Math.max(e.freeze,3)
-    burst(p,228);p.siren=0
+    cue('freeze');burst(p,228);p.siren=0
    }
   }break
  case 5:{
@@ -189,7 +189,7 @@ function areaTick(dt){
    if(p.charge>=2){
     if(n===7)hero.hp=Math.min(hero.maxHP,hero.hp+1)
     else hero.guard=true
-    p.ready=time+(n===7?48:32);p.charge=0;burst(p,80)
+    cue(n===7?'heal':'guard');p.ready=time+(n===7?48:32);p.charge=0;burst(p,80)
     notify(n===7?'Медпункт · +1 здоровье':'Бастион · защита от одного удара')
    }
   }break
@@ -206,7 +206,7 @@ function areaTick(dt){
   if(area.phase<5.6||!area.target)area.target={x:hero.x,y:hero.y}
   const p=area.target
   if(area.phase>=7&&area.event!==i){
-   area.event=i;zoneImpact(u=>Math.abs(u.x-p.x)<128&&Math.abs(u.y-p.y)<73,440);burst(p,114)
+   area.event=i;zoneImpact(u=>Math.abs(u.x-p.x)<128&&Math.abs(u.y-p.y)<73,440);burst(p,114);cue('quake')
   }break}
  case 10:{
   const i=cycle(8)
@@ -237,7 +237,7 @@ function areaTick(dt){
   if(area.phase>=15&&!area.discharged){
    area.discharged=true
    zoneImpact(u=>!within(area.safe,u)&&dist(hero,u)<520,180)
-   burst(area.safe,150)
+   burst(area.safe,150);cue('surge')
   }break}
  }
  marketResolve(hero)

@@ -77,3 +77,7 @@
 .district.tile13{--photo:url(tour-13.jpg)}
 .district.tile14{--photo:url(tour-14.jpg)}
 .district.tile15{--photo:url(tour-15.jpg)}
+
+#overlay[data-mode=options] nav:has(.soundBack){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,45%),1fr));gap:7px}
+#overlay nav:has(.soundBack) button{font-size:14px;min-height:46px;padding:8px 5px;overflow-wrap:anywhere}
+#overlay nav:has(.soundBack) button:focus{background:#1b626a;color:white}

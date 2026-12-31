@@ -68,9 +68,11 @@ function activeBossAttack(e,dt,d,a){
  if(e.cast){
   const c=e.cast,t=time-c.start
   if(e.kind===1){
+   for(let i=0;i<3;i++)if(t>=1.48+i*.31&&t-dt<1.48+i*.31)cue('acid')
    for(let i=0;i<3;i++)if(t>=1.48+i*.31&&t<3.86&&dist(hero,c.sites[i])<37)hurt()
   }else{
    const r=dist(hero,c.center),delta=angle(c.center,hero)-c.safe
+   if(t>=1.65&&t-dt<1.65)cue('quake')
    if(t>=1.65&&t<3.55&&Math.abs(r-(t-1.65)*158)<10&&Math.cos(delta)<Math.cos(.57))hurt()
   }
   if(t>=4){e.cast=null;e.next=e.kind===1?1.9:1.45}

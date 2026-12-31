@@ -12,6 +12,7 @@ let fallen=[],lookIndex=[0,0]
 let mobs,bullets,items,fx,levels,level,xp,need,noticeUntil,stick,aim,manual
 let keys=new Set(),audio
 let noise,sector,recoil
+function cue(key){if(audio)combatAudio.play(audio,key)}
 function crack(volume,duration,frequency){
  if(platform.muted||!audio||audio.state!=='running')return
  if(!noise){
@@ -26,7 +27,7 @@ function crack(volume,duration,frequency){
  filter.frequency.exponentialRampToValueAtTime(190,now+duration)
  gain.gain.setValueAtTime(volume,now)
  gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
- src.connect(filter).connect(gain).connect(audio.destination)
+ src.connect(filter).connect(gain).connect(combatAudio.output(audio))
  src.start(now);src.stop(now+duration)
 }
 function resize(){
@@ -46,7 +47,7 @@ function sound(from,to,volume,duration){
  osc.frequency.exponentialRampToValueAtTime(to,now+duration)
  gain.gain.setValueAtTime(volume,now)
  gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
- osc.connect(gain).connect(audio.destination)
+ osc.connect(gain).connect(combatAudio.output(audio))
  osc.start();osc.stop(now+duration)
 }
 function release(){
@@ -102,7 +103,7 @@ function optionsMenu(){
  'Собирай кристаллы и выбирай усиления. Три разных навыка ветки открывают шанс на суперкарточку. Две суперкарточки и обе основы III открывают шанс на SSS.',
  'Искра собирает весь опыт каждые 15 секунд. Кредиты, покупки и открытые районы сохраняются в этом браузере. Усиления действуют до конца забега.',
  'Оборона · Выбирай крыши, строй и улучшай пулемёты. Защити ворота в течение 10 волн. Монеты действуют до конца обороны.'
- ].join('\n\n'),[[platform.muted?'Звук выключен':'Звук включён',()=>{platform.mute();optionsMenu()},'alt'],[document.getElementById('fpsReadout').hidden?'Показать FPS':'Скрыть FPS',()=>{toggleFrameRate();optionsMenu()},'alt'],['В меню',menu]])
+ ].join('\n\n'),[[platform.muted?'Звук выключен':'Звук включён',()=>{platform.mute();optionsMenu()},'alt'],...(platform.muted||!window.AudioContext?[]:[['Звуки боя',soundGallery,'alt']]),[document.getElementById('fpsReadout').hidden?'Показать FPS':'Скрыть FPS',()=>{toggleFrameRate();optionsMenu()},'alt'],['В меню',menu]])
 }
 function pause(){
  if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',districts[difficulty.number-1]+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
@@ -216,7 +217,7 @@ function damage(e,n){
  if(e.hp<=0)return
  e.hp-=n;e.flash=.085
  if(e.hp<=0){
-  kills++
+  kills++;cue(e.big?'death':'fall')
   const facing=e.prep>0||e.rush>0?e.direction:angle(e,hero)
   if(fallen.length>=FALL_LIMIT)fallen.splice(fallen[0].big?1:0,1)
   fallen.push({x:e.x,y:e.y,phase:e.phase,look:e.look,kind:e.kind,runner:e.runner,elite:e.elite,big:e.big,tough:e.tough,facing,fallAge:0,
@@ -289,7 +290,7 @@ function hit(e,b){
  const explode=critical&&e.burn>0&&rank('det')&&!b.volley.exploded
  fx.push({x:b.x,y:b.y-16,t:.15,max:.15,spark:true,a:b.a,critical})
  signal('hit',b,.5,{h:b.h,kind:critical?2:b.ricochet?4:rank('pierce')?3:1,a:b.a})
- crack(critical?.14:.064,.08,critical?5200:2100)
+ cue(critical?'crit':b.pierce>0?'pierce':'hit')
  e.impactAge=0;e.impactAngle=b.a
  const hunt=e===focus||e.big&&rank('hunt')===3
  const ammo=hero.ammoType
@@ -317,8 +318,7 @@ function hit(e,b){
   b.volley.exploded=true
   const radius=84
   fx.push({x:e.x,y:e.y,t:.36,max:.36,radius})
-  crack(.33,.46,1700)
-  sound(146,34,.28,.41);explosions++
+  explosions++
   for(const z of mobs){
    const distance=dist(z,e)
    if(z.hp<=0||distance>=radius||time<(z.blastUntil||0))continue
@@ -347,7 +347,7 @@ function hit(e,b){
   const near=mobs.filter(z=>z!==e&&z.hp>0&&time>=(z.shockUntil||0)&&dist(e,z)<145)
   for(const z of near.slice(0,targets)){
    z.shockUntil=time+.17
-   signal(2,e,.31,{to:z,speed:5});damage(z,zap*(z.resist==='bolt'?.32:1));fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
+   signal(2,e,.31,{to:z,speed:5,surge});damage(z,zap*(z.resist==='bolt'?.32:1));fx.push({x:e.x,y:e.y,to:z,t:.18,max:.18})
   }
  }
  if(b.sssStart)signal('sssTrace',b,.18,{origin:b.sssStart,h:b.h,col:b.sssColor})
@@ -362,7 +362,7 @@ function hit(e,b){
   const next=nearest(e,mobs.filter(z=>z.hp>0&&!b.seen.has(z)))
   if(next&&dist(next,e)<230){
    b.a=angle(b,next);b.travel=0;b.launchHeight=b.h;b.slope=(34-b.h)/Math.max(40,dist(b,next))
-   b.ricochet=true
+   b.ricochet=true;cue('bounce')
    b.power*=.68
    if(b.bounce===3)bullets.push({...b,a:b.a+.36,bounce:0,seen:new Set(b.seen)})
    b.bounce--;return
@@ -372,8 +372,8 @@ function hit(e,b){
 }
 function hurt(){
  if(hero.immune>0)return
- if(hero.guard){hero.guard=false;hero.immune=1;notify("Щит разбит");return}
- hitsTaken++;hero.hp=Math.max(0,Math.round((hero.hp-1+hero.armor)*100)/100);hero.immune=1;signal('hit',hero,.28,{kind:1,a:hero.a+Math.PI});sound(230,44,.2,.26)
+ if(hero.guard){cue('shield');hero.guard=false;hero.immune=1;notify("Щит разбит");return}
+ hitsTaken++;hero.hp=Math.max(0,Math.round((hero.hp-1+hero.armor)*100)/100);hero.immune=1;signal('hit',hero,.28,{kind:1,a:hero.a+Math.PI});cue(hero.hp>0?'hurt':'death')
 }
 function moveEnemy(e,dt){
  if(e.impactAge<.24)e.impactAge+=dt
@@ -399,7 +399,7 @@ function moveEnemy(e,dt){
   if(e.next<=0&&d<=410){if(fullRun())e.attacks++;e.wind=0;e.prep=1;e.direction=a;e.next=6}
   if(e.prep>0){
    e.prep-=dt
-   if(e.prep<=0)e.rush=.72
+   if(e.prep<=0){e.rush=.72;cue('ram')}
    return
   }
   if(e.rush>0){
@@ -434,7 +434,7 @@ function shoot(dt){
   hero.reload-=dt
   if(hero.reload>1e-9)return
   carry=Math.min(0,hero.reload)
-  hero.reload=0;hero.ammo=capacity
+  hero.reload=0;hero.ammo=capacity;if(!bow)cue('reload')
  }
  if(focus&&focus.hp<=0)focus=null
  const visible=e=>!marketBlocked(hero.x,hero.y,e.x,e.y,0,true)
@@ -470,11 +470,12 @@ function shoot(dt){
  const over=rank('overload')&&hero.shots%5===0
  if(over)signal('sss',origin,.18,{key:'overload'})
  const offsets=over?[0,-.15,.15,-.3,.3]:[[0],[0,.045],[0,.045],[0,-.07,.07]][rank('double')]
- if(!over&&rank('volley')&&hero.shots%3===0)offsets.push(-.13,.13)
+ if(!over&&rank('volley')&&hero.shots%3===0){offsets.push(-.13,.13);cue('volley')}
  const shotgun=hero.gun===weapons.shotgun
  const pellets=shotgun?[0,-.078,.078,-.156,.156]:[0]
  for(const offset of offsets)for(const spread of pellets){
   const rail=!offset&&!spread&&rank('rail')&&hero.shots%4===0
+  if(rail)cue('rail')
   const sssColor=over?0xff408a:rail?(rank('lava')?0xff7750:rank('coil')||rank('shard')?0x56f2f0:0):0
   bullets.push({...origin,bow,speed,rail,over,sssColor,sssStart:sssColor?origin:null,launchHeight:origin.h,slope:(34-origin.h)/Math.max(40,dist(origin,point)),travel:0,near:true,a:aimAngle+offset+spread,life:bow?.7:shotgun?.34:.43,volley,
    power:power*(rail?4:over?2.25:Math.abs(offset)===.13?.85:offset?[0,.45,.75,.75][rank('double')]:1),
