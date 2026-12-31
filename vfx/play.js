@@ -124,7 +124,6 @@ function createLiveFX(T,scene,camera,tactical,crowd){
     inj.dust(pos({x:hero.x-39,y:hero.y},0),deathAge-.89,low)
    }else render.flinch(officer)
   }
-  if(hero.immune&&hero.hp>0)r.hoop(hero.x,1,hero.y,23,0x68dfff,.65+.28*Math.sin(time*22))
   const muzzle=officer.userData.muzzle?.getWorldPosition(new V())||pos(hero,48)
   const dog=petState,d=15-(dog.next-time),pulse=dog.next>15?cap(1-d/1.48):0
   pet.dog.visible=helperOn

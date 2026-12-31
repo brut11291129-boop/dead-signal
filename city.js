@@ -406,7 +406,6 @@ function createCity(overlay){
    }
    if(e.burn)glow(e.x,e.y-19,19,'#ff6c0677')
   }
-  if(hero.hp>0)circle(hero.x,hero.y,17,hero.immune?'#8ce9ff':'#ffc95c',1.5)
   if(recoil>.25&&officer.userData.muzzle){
    const p=officer.userData.muzzle.getWorldPosition(muzzlePosition)
    glow(p.x,p.z-p.y*.5/.866,30*recoil,'#ffb937')

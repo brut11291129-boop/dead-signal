@@ -684,7 +684,6 @@ function person(e){
   }
  }
  if(e.wind>0)circle(0,0,21,'#ff6655',3)
- if(player)circle(0,0,20,hero.immune?'#ff5555':'#ffd56d',2)
  if(e===focus)circle(0,-9,24,'#fe5656',3)
  ctx.scale(1,1/.866)
  ctx.save();ctx.scale(1,.48);circle(4,4,19,'#0006');ctx.restore()
