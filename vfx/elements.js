@@ -92,7 +92,7 @@ function createEffects(T,scene,camera){
    last=pt
   }
  }
- return function draw(kind,t,targets,muzzle,low=false){
+ return function draw(kind,t,targets,muzzle,low=false,personalIce=false){
   n=0;lamp.intensity=0;lines.count=halos.count=0
   const p=targets[0],base=p.clone();base.y=1
   const color=[0xff5911,0x52dfff,0x696bff,0xff8422][kind]
@@ -104,8 +104,9 @@ function createEffects(T,scene,camera){
    const fade=cl((3.45-t)*2),flash=cl(1-t*5),boom=kind===3
    lamp.color.set(color);lamp.position.copy(p);lamp.position.y+=9
    lamp.intensity=(flash*16000+(boom?19000*cl(1-t):kind===2?5000*cl(2-t):3500))*fade
-   patch(p,100,100,0xfffbea,flash)
-   patch(base,145,145,color,.55*fade*(kind===2?cl(2-t):1),0,0,true)
+   const ground=personalIce?1/3:1
+   patch(p,100*ground,100*ground,0xfffbea,flash)
+   patch(base,145*ground,145*ground,color,.55*fade*(kind===2?cl(2-t):1),0,0,true)
    if(kind===0||boom){
     patch(base,boom?155:67,boom?155:67,0x140f11,fade,3,0,true)
     for(let i=0;i<(low?4:8);i++){
@@ -127,15 +128,15 @@ function createEffects(T,scene,camera){
    }
    if(kind===1){
     const sh=cl((t-2.15)*1.6),grow=cl(t*4)
-    patch(base,127*grow,127*grow,color,.7*(1-sh),1,t,true)
+    patch(base,127*grow*ground,127*grow*ground,color,.7*(1-sh),1,t,true)
     for(let i=0;i<16;i++){
-     const a=i*2.4,L=cl(t*5-rnd(i))*(1-sh),h=(15+38*rnd(i+3))*L
-     const x=radial(base,a,14+sh*44,1+sh*(1-sh)*105)
-     const end=radial(x,a,(6+11*rnd(i))*L+sh*28,h)
-     const fork=radial(base,a,27*L),tip=radial(fork,a+rnd(i)-.5,(15+14*rnd(i))*L)
+     const a=i*2.4,L=cl(t*5-rnd(i))*(1-sh),h=(15+38*rnd(i+3))*L*(personalIce?.6:1)
+     const x=radial(base,a,(14+sh*44)*ground,1+sh*(1-sh)*105)
+     const end=radial(x,a,((6+11*rnd(i))*L+sh*28)*ground,h)
+     const fork=radial(base,a,27*L*ground),tip=radial(fork,a+rnd(i)-.5,(15+14*rnd(i))*L*ground)
      line(base,fork,.65,color,.64*L);line(fork,tip,.45,color,.55*L)
-     for(const sign of [-1,1])line(fork,radial(fork,a+sign*.71,12*L),.35,color,.64*L)
-     const m=mesh(gem);m.material=ice;m.position.lerpVectors(x,end,.5);m.scale.set(6*L,end.distanceTo(x)*.57,5*L)
+     for(const sign of [-1,1])line(fork,radial(fork,a+sign*.71,12*L*ground),.35,color,.64*L)
+     const m=mesh(gem);m.material=ice;m.position.lerpVectors(x,end,.5);m.scale.set(6*L*ground,end.distanceTo(x)*.57,5*L*ground)
      m.quaternion.setFromUnitVectors(up,end.clone().sub(x).normalize())
      patch(end,22,22,0x92ffff,L)
     }
@@ -154,7 +155,7 @@ function createEffects(T,scene,camera){
     if(f>=1)continue
     const radius=kind===0?10+f*17:f*(boom?150:70)*(.35+rnd(i+4))
     const y=kind===0?f*78:f*(rnd(i+13)*100-115*f)
-    const v=radial(p,a,radius,y)
+    const v=radial(p,a,radius*ground,y)
     if(v.y<1)continue
     line(v,radial(v,a,kind===0?1:3+5*rnd(i),kind===0?3:2-6*f),.46,i%3?color:0xfffddd,fade*(1-f))
     patch(v,10,10,color,fade*(1-f))

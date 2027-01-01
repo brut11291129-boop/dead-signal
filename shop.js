@@ -15,8 +15,8 @@ const ammoTypes={
 const weapons={
  rifle:{price:0,info:'30 патронов · средняя дистанция',name:'Автомат',size:30,power:17,delay:.108,reload:1.2,range:385},
  shotgun:{price:100,info:'8 патронов · 5 дробин за выстрел',name:'Дробовик',size:8,power:26,delay:.43,reload:1.45,range:300},
- lmg:{price:150,info:'Короб на 100 · 1000 выстр./мин · смена за 3,8 с',name:'Пулемёт',size:100,power:13,delay:.06,reload:3.8,range:390},
- plasma:{premium:true,info:'12 зарядов · взрыв по площади',name:'Плазменная винтовка',size:12,power:49,delay:.27,reload:1.75,range:405},
+ lmg:{price:150,info:'Урон 14 · короб на 100 · 1000 выстр./мин · смена за 3,8 с',name:'Пулемёт',size:100,power:14,delay:.06,reload:3.8,range:390},
+ plasma:{premium:true,info:'12 зарядов · радиус взрыва 88',name:'Плазменная винтовка',size:12,power:49,delay:.27,reload:1.75,range:405},
  bow:{premium:true,info:'Бесконечные стрелы · автонатяжение · пробивает две цели',name:'Лук',size:1,power:105,delay:.45,reload:0,range:425}
 }
 const owns=id=>profile.unlocked.includes(id)

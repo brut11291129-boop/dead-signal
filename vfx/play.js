@@ -220,14 +220,14 @@ function createLiveFX(T,scene,camera,tactical,crowd){
    let ev=null,skip=s.second?1:0
    if(!low||!s.second)for(let i=roundFX.length-1;i>=0;i--){
     const f=roundFX[i]
-    if(f.type===s.kind&&stamp-f.begin<f.length&&skip--===0){ev=f;break}
+    if(f.type===s.kind&&stamp-f.begin<f.length&&!(s.kind===1&&f.target&&f.target.hp<=0)&&skip--===0){ev=f;break}
    }
    s.g.visible=!!ev
    if(!ev)continue
    const p=ev.target?.hp>0?ev.target:ev
    const points=[pos(p)]
    if(s.kind===2)points.push(pos(ev.to))
-   s.draw(s.kind,(stamp-ev.begin)*ev.speed,points,null,low)
+   s.draw(s.kind,(stamp-ev.begin)*ev.speed,points,null,low,s.kind===1&&!!ev.target)
   }
   for(const h of hazards)h.danger.visible=false
   for(const enemy of fullRun()?bosses:[boss]){

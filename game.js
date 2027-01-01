@@ -299,7 +299,7 @@ function hit(e,b){
  const bonus=ammo==='armorPierce'&&e.tough?1.2:ammo==='hollow'&&!e.big&&!e.tough?1.1:1
  damage(e,b.power*bonus*(rank('fuse')&&e.burn?1.3:1)*(rank('brittle')&&e.slow?1.3:1)*(hunt?1+.2*rank('hunt'):1)*(rank('caliber')===3&&(e.big||e.tough)?1.25:1)*(critical?(rank('crit')===3?3:2)+hero.critPower:1))
  if(b.plasma){
-  const radius=72
+  const radius=88
   // Each direct contact emits one pulse. Splash doesn't trigger cards or further pulses.
   signal('ionBurst',e,.34,{radius,angle:b.a})
   const walls=hasLayout()
@@ -307,7 +307,7 @@ function hit(e,b){
    if(z===e||z.hp<=0)continue
    const d2=(z.x-e.x)**2+(z.y-e.y)**2
    if(d2>=radius*radius||walls&&marketBlocked(e.x,e.y,z.x,z.y,0,true))continue
-   damage(z,b.power*(.52-.31*Math.sqrt(d2)/radius))
+   damage(z,b.power*(.72-.40*Math.sqrt(d2)/radius))
   }
  }
  if(ammo==='incendiary'&&Math.random()<.1)e.burn=Math.max(e.burn,2)
@@ -319,7 +319,20 @@ function hit(e,b){
   if(z)z.burn=2
  }
  const duration=rank('chill')?3:1.6
- if(rank('ice')||rank('chill')||rank('brittle'))e.slow=duration
+ if(rank('ice')||rank('chill')||rank('brittle')){
+  e.slow=Math.max(e.slow,duration)
+  let near=null,limitSq=85*85
+  for(const z of mobs){
+   if(z===e||z.hp<=0)continue
+   const d2=(z.x-e.x)**2+(z.y-e.y)**2
+   if(d2>=limitSq||hasLayout()&&marketBlocked(e.x,e.y,z.x,z.y,0,true))continue
+   near=z;limitSq=d2
+  }
+  if(near){
+   if(!near.slow)signal(1,near,.46,{speed:7,target:near})
+   near.slow=Math.max(near.slow,duration)
+  }
+ }
  if(rank('snow')&&time>=(hero.snowAt||0)){
   hero.snowAt=time+.6
   for(const z of mobs)if(dist(e,z)<85)z.slow=duration
@@ -356,7 +369,7 @@ function hit(e,b){
  if(chance&&Math.random()<chance){
   const surge=rank('surge')&&time>=(hero.surgeAt||0)
   if(surge)hero.surgeAt=time+.85
-  const targets=surge?7:rank('arc')?3:rank('fork')?2:1
+  const targets=surge?8:rank('arc')?4:rank('fork')?3:rank('bolt')||rank('charge')?2:1
   const zap=(surge?65:rank('fork')?24:rank('arc')?19:32)*(rank('charge')?1.35:1)
   let remaining=targets
   for(const z of mobs){
@@ -452,7 +465,7 @@ function moveEnemy(e,dt){
   if(e.wind<=0){if(d<e.size+31)hurt(meleeType(e));e.cool=.75}
  }else if(d<e.size+20&&!e.cool)e.wind=.4
  else if(d>e.size+13){
-  const step=(e.darkBoost?1.55:1)*(fullRun()&&e.big&&d>410?235:e.speed)*dt*(e.slow?1-(e.resist==='ice'?.05:e.runner?.09:.15)*Math.max(1,rank('ice')):1)
+  const step=(e.darkBoost?1.55:1)*(fullRun()&&e.big&&d>410?235:e.speed)*dt*(e.slow?1-(e.resist==='ice'?.07:e.runner?.14:.22)*Math.max(1,rank('ice')):1)
   const heading=hasLayout()?routeField(e,a):a
   e.x+=Math.cos(heading)*step;e.y+=Math.sin(heading)*step
  }
