@@ -4,20 +4,27 @@ const districts=['Перекрёсток','Старый рынок','Набер�
 const districtLights=[0xc0d8ff,0xffcf9a,0x93f1ff,0xd3c0ff,0xffa587,0x94bbff,0xc0f5dd,0xffb079,0x7adbef,0xdfa8ff,0x8c99e2,0xf2cc90,0xaedfff,0xf78788,0xff6348]
 const districtId=n=>String(n).padStart(2,'0')
 function enterDistrict(n){
- if(!Number.isInteger(n)||n<1||n>districts.length||n>profile.cleared+1)return
+ if(!Number.isInteger(n)||n<1||n>campaignSize||n>profile.cleared+1)return
  profile.selected=n
  start(false)
 }
 function completeDistrict(){
  if(!hero.campaign||trial||!fullRun()||hero.demo||wave!==15||bossKills!==3||time<15*waveLength||hero.hp<=0)return
- if(difficulty.number!==profile.cleared+1||difficulty.number>districts.length)return
- profile.cleared=difficulty.number
- hero.unlocked=profile.cleared<districts.length?profile.cleared+1:0
+ if(difficulty.stage!==profile.cleared+1||difficulty.stage>campaignSize)return
+ profile.cleared=difficulty.stage
+ hero.unlocked=profile.cleared<campaignSize?profile.cleared+1:0
  saveProfile()
 }
-function mapDifficulty(number=1){
- const stage=number-1
- return Object.freeze({number,attack:1+stage*.015,hp:1.085**stage,boss:1.10**stage,spawn:1+Math.min(stage,10)*.018})
+const campaignSize=districts.length*5
+const stageName=n=>districts[Math.floor((n-1)/5)]+' · '+((n-1)%5+1)+'/5'
+function mapDifficulty(stage=1,training=false){
+ const number=Math.ceil(stage/5)
+ if(training)return {...mapDifficulty(12),number,stage}
+ // Introductory ramp, then spread the old 14 difficulty increments over 63 stages.
+ const p=Math.max(0,stage-12)*14/63
+ const ramp=(first,second)=>stage===1?first:second+(1-second)*Math.min(1,(stage-2)/10)
+ return Object.freeze({number,stage,attack:ramp(.18,.24)*(1+p*.015),hp:ramp(.40,.48)*1.085**p,
+  boss:ramp(.32,.40)*1.10**p,spawn:ramp(.68,.74)*(1+Math.min(p,10)*.018),pace:ramp(.68,.74)})
 }
 let difficulty=mapDifficulty(1)
 // Per wave: enemies/s, health, base speed, runners %, bruisers %, elemental elites %.
@@ -48,7 +55,7 @@ function configureEnemy(e){
   e.kind=wave/5-1
   e.bornAt=time;e.attacks=0
   e.hp=e.max=Math.round([1650,3300,6100][e.kind]*difficulty.boss)
-  e.speed=[60,75,94][e.kind]
+  e.speed=[60,75,94][e.kind]*difficulty.pace
   e.size=[29,24,32][e.kind]
   e.next=[1.55,1.35,1.1][e.kind]
   bosses.push(e)
@@ -61,6 +68,7 @@ function configureEnemy(e){
  e.size=e.runner?10:e.tough?16:12
  e.hp=e.max=Math.round(hp*difficulty.hp*(e.runner?.73:e.elite?2.85:e.tough?2.1:1))
  e.speed=e.runner?92+wave*5+random(10)+Math.max(0,wave-11)*4:(speed+random(11))*(e.tough?.76:1)
+ e.speed*=difficulty.pace
  if(e.elite)e.resist=['fire','ice','bolt'][Math.floor(random(3))]
 }
 function activeBossAttack(e,dt,d,a){
@@ -123,7 +131,7 @@ function approachPoint(dir){
   const a=dir+Math.ceil(i/2)*(i%2?-1:1)*Math.PI/8
   const x=hero.x+430*Math.cos(a),y=hero.y+430*Math.sin(a)
   if(Math.max(Math.abs(x),Math.abs(y))<limit&&
-    (hasLayout()?!marketInside(x,y,25):!blocks.some(v=>Math.abs(x-v)<180)||!blocks.some(v=>Math.abs(y-v)<180)))return {x,y}
+    (!marketInside(x,y,25)))return {x,y}
  }
  return {x:hero.x*.7,y:hero.y*.7}
 }

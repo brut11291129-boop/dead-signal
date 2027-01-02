@@ -1,7 +1,7 @@
 'use strict'
 // Layout units use the same X / Y ground plane as combat. Each feature is both a mesh and a footprint.
 const districtRules=[
- ['Скорая помощь','Лавируй между машинами. Аптечка у скорой восстанавливает здоровье.'],
+ ['Перекрёсток','Лавируй между машинами. Аптечка лежит рядом с такси.'],
  ['Торговые ряды','Жёлтые стрелки ускоряют на 4 с. Через ящики можно стрелять.'],
  ['Прилив','Волна с востока отбрасывает к городу. Отводи орду к воде.'],
  ['Сигнализация','Наступи на знак сирены. Через секунду машины оглушат орду рядом на 3 с.'],
@@ -25,6 +25,28 @@ function layout(n){
  const row=(count,step,fn)=>{for(let i=-count;i<=count;i++)fn(i*step,i)}
  const sides=[-1,1]
  switch(n){
+ case 1:
+  // Paint, road hardware below ankle height and fallen paper are walkable.
+  for(const x of [-1350,-450,450,1350])for(const y of [-1350,-450,450,1350]){
+   if(Math.abs(x)===450&&y===-450)continue
+   lot('house',x,y,310,310)
+  }
+  for(const s of sides){
+   lot('shop',s*369,-408,346,258)
+   lot('planter',s*360,100,168,36)
+   lot('post',s<0?-194:195,16,10,10)
+  }
+  for(const x of [-520,-155,160,511]){
+   lot('tree',x,-253,44,44)
+   lot('tree',x+12,119,44,44)
+  }
+  for(const x of [-289,422])lot('bench',x,-220,60,21)
+  for(const x of [-421,300])lot('bin',x,-238,44,27)
+  for(const x of [-165,166])lot('post',x,-214,10,10)
+  for(const [x,y,angle,taxi] of [[-336,-137,-.16,true],[340,-56,3.04,false]]){
+   a.lots.push({kind:'car',x,y,w:124,d:47,angle,taxi,cos:Math.cos(angle),sin:Math.sin(angle)})
+  }
+  break
  case 3:
   a.bounds[1]=208
   row(2,500,(y,i)=>{
@@ -132,8 +154,8 @@ function outsideArea(x,y,r=0){
 function prepareDistrict(n){
  area=layout(n)
  marketLots=n===2?originalLots:area.lots
- if(n===1)return
  resetMarket()
+ if(n===1){items=[{x:-244,y:-100,med:true}];return}
  const med=[ [0,-320],[-120,0],[0,300],[0,-120],[-270,-30],[20,205] ].find(([x,y])=>!marketInside(x,y,25))
  items=med?[{x:med[0],y:med[1],med:true}]:[]
 }

@@ -29,14 +29,7 @@ function createCity(overlay){
  }
  const matte=enamel(T)
  const neon=new T.MeshBasicMaterial()
- const buildings=batch(cube,matte,3000)
- const bulbs=batch(cube,neon,1300,false)
- const streaks=batch(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}),1500,false)
- const roofs=batch(cube,matte.clone(),350)
- const windows=batch(cube,neon.clone(),350,false)
- const clip=new T.Plane(new T.Vector3(0,-1,0),200)
  renderer.localClippingEnabled=true
- roofs.material.clippingPlanes=windows.material.clippingPlanes=[clip]
  const people=batch(round,matte,6000)
  const gear=batch(cube,matte,4000)
  const lit=batch(cube,neon,1200,false)
@@ -49,107 +42,11 @@ function createCity(overlay){
   mesh.setMatrixAt(mesh.count,temp.matrix)
   mesh.setColorAt(mesh.count++,color.set(tint))
  }
- let seed=341
- function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const texture=new T.TextureLoader().load(streetImage)
- texture.colorSpace=T.SRGBColorSpace
- texture.wrapS=texture.wrapT=T.RepeatWrapping
- texture.repeat.set(3,3)
- texture.anisotropy=4
- const ground=new T.Mesh(new T.PlaneGeometry(2700,2700),new T.MeshPhongMaterial({
-  color:0x9eaacc,map:texture,bumpMap:texture,bumpScale:3,specular:0x303d52,shininess:42
- }))
- ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground)
- const lights=[]
- function lamp(x,z,tint,power,radius,flashing=false){
-  lights.push({x,z,tint,power,radius,flashing})
- }
  const pool=Array.from({length:mobile?2:5},()=>{
   const light=new T.PointLight(0xffffff,0,240,1.6)
   scene.add(light);return light
  })
- // Local light reflected by broken patches of wet asphalt.
- function reflection(x,z,tint,length,spread){
-  for(let i=0;i<75;i++){
-   const k=rand()
-   part(streaks,x+(rand()-.5)*spread*(1+k),.22,z+k*length,1+rand()*6,.1,.4+rand()*.9,
-    new T.Color(tint).multiplyScalar((1-k)*rand()*.67))
-  }
- }
- // Rounded vehicle panels formed by transverse sections.
- function panel(rows,tint,x,z){
-  const vertices=[],faces=[]
-  for(let i=0;i<rows.length;i++){
-   const [dx,y,w,h]=rows[i]
-   for(let j=0;j<20;j++){
-    const a=TAU*j/20
-    const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),.42)
-    vertices.push(dx,y+curve(Math.sin(a))*h,curve(Math.cos(a))*w)
-    if(i){
-     const u=(i-1)*20+j,v=(i-1)*20+(j+1)%20
-     faces.push(u,v,u+20,v,v+20,u+20)
-    }
-   }
-  }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-  geo.setIndex(faces);geo.computeVertexNormals()
-  const car=new T.Mesh(geo,new T.MeshPhongMaterial({color:tint,shininess:30,specular:0x667380,side:T.DoubleSide}))
-  car.castShadow=car.receiveShadow=true;car.position.set(x,0,z);scene.add(car);vehicles.push(car)
- }
- const vehicles=[]
- const wheels=batch(new T.CylinderGeometry(.5,.5,1,32).rotateX(Math.PI/2),matte,150)
- const posts=batch(new T.CylinderGeometry(.42,.5,1,28),matte,450)
- for(const x of [-1,1])for(const z of [-1,1]){
-  const px=x*252,pz=z*243
-  for(const off of [0,30,60]){
-   part(posts,px+x*off,8,pz,5,16,5,0x26303c)
-   part(posts,px+x*off,13,pz,5,2,5,0xecc379)
-  }
-  part(posts,px,6,pz+z*28,12,12,12,0x20232b)
-  part(posts,px,54,pz+z*28,4,104,4,0x384755)
-  part(buildings,px-x*13,106,pz+z*28,30,3,3,0x414955)
-  part(buildings,px-x*31,106,pz+z*28,14,5,8,0x303b49)
-  part(bulbs,px-x*31,103,pz+z*28,12,2,7,0xffdb9c)
-  lamp(px-x*31,pz+z*28,0xffc478,1500,125)
- }
- cars.forEach(([x,z],i)=>{
-  const body=i===0?0xd4e0e5:i===1?0x263552:[0x623b36,0x374957,0x333f40][i%3]
-  const box=(dx,y,dz,w,h,d,c)=>part(buildings,x+dx,y,z+dz,w,h,d,c)
-  panel([[-54,12,0,0],[-53,12,18,6],[-46,12,23,9],[-30,13,24,10],[21,13,24,10],[43,12,23,8],[52,11,20,7],[54,11,0,0]],body,x,z)
-  panel([[-45,20,0,0],[-41,20,19,3],[-27,24,20,8],[7,24,19,8],[26,20,20,3],[28,19,0,0]],0x172334,x,z)
-  panel([[-31,30,0,0],[-26,31,17,1.5],[3,32,17,1.6],[10,30,0,0]],body,x,z)
-  for(const s of [-1,1]){
-   for(const at of [-33,32]){
-    part(wheels,x+at,9,z+21*s,18,18,7,0x121720)
-    part(wheels,x+at,9,z+25*s,10,10,1,0x8a9599)
-   }
-   for(const at of [-27,-9,10])box(at,26,19*s,2,10,2,body)
-   box(-6,19,24*s,72,2,1,0x151e2b)
-   box(17,21,24*s,6,3,7,body)
-   box(51,7,0,3,4,40,0x818994)
-   part(bulbs,x+51,14,z+16*s,3,6,10,0xffefbf)
-   part(bulbs,x-51,13,z+16*s,2,5,9,0xff3120)
-  }
-  box(51,13,0,3,6,20,0x15191d)
-  lamp(x+78,z,0xffce81,3800,190)
-  if(i<2){
-   box(-8,34,0,8,4,28,0x151622)
-   part(bulbs,x-8,35,z,7,4,24,0xff372a)
-   lamp(x-14,z+26,0xff190c,5600,180,true)
-   reflection(x-14,z+28,0xff2813,114,30)
-   if(!i){box(-10,34,0,23,1,6,0xda2126);box(-10,34,0,6,1,22,0xda2126)}
-  }
-  reflection(x+67,z+12,0xffbd63,68,25)
- })
- const neighborhood=new T.Group(),houses=placeArchitecture(T,neighborhood)
- scene.add(neighborhood)
- let houseIndex=0
- for(const x of blocks)for(const z of blocks){
-  const name=['commercial-c','suburban-a','industrial-h','suburban-g','commercial-e'][houseIndex++%5]
-  houses.put(name,x,z,310,310,name.startsWith('commercial')?160:123)
-  part(roofs,x,2,z,325,4,325,0x535f68)
- }
  // Elliptical sections describe the silhouette along each bone.
  function sculpt(rows,segments=12){
   const vertices=[],faces=[]
@@ -264,7 +161,7 @@ function createCity(overlay){
   }
  }
  const liveFX=createLiveFX(T,scene,camera,tactical,crowd)
- const streetProps=[neighborhood,buildings,bulbs,streaks,roofs,windows,ground,wheels,posts,...vehicles]
+ let crossing
  // Only static, world-space decorations. Keep original order and full geometry.
  // The camera translates without rotating. Cache projected bounds once per district.
  const visibleSets=new WeakMap()
@@ -329,16 +226,18 @@ function createCity(overlay){
   if(local)local.update(area,time)
   if(bazaar&&!market)market=buildMarket(T,scene)
   if(market){market.group.visible=bazaar;if(bazaar)market.houses.reveal(x,z)}
-  if(!hasLayout())houses.reveal(x,z)
-  for(const m of streetProps)m.visible=!hasLayout()
+  if(difficulty.number===1&&!crossing){
+   crossing=buildCrossroads(T,area,mobile);scene.add(crossing.group)
+  }
+  if(crossing){
+   crossing.group.visible=difficulty.number===1
+   if(crossing.group.visible)crossing.reveal(x,z)
+  }
   if(mobile){
-   const decor=local?local.group.children:bazaar?market.group.children:streetProps
+   const decor=local?local.group.children:bazaar?market.group.children:crossing.group.children
    for(const mesh of decor)trimScenery(mesh,x,z)
   }
-  const sources=local?local.lights:bazaar?market.lights:lights
-  const edge=blocks.find(b=>Math.abs(x-b)<195)
-  const wall=blocks.find(b=>b-z>=165&&b-z<272)
-  clip.constant=edge!==undefined&&wall!==undefined?Math.max(14,(wall-z-165)*1.6):200
+  const sources=local?local.lights:bazaar?market.lights:crossing.lights
   moon.color.set(districtLights[difficulty.number-1])
   camera.position.set(x,866,z+500);camera.lookAt(x,0,z)
   moon.position.set(x-480,920,z-360);moon.target.position.set(x,0,z)
@@ -347,7 +246,7 @@ function createCity(overlay){
   pool.forEach((light,i)=>{
    const l=sources[i]
    if(!l){light.intensity=0;return}
-   light.position.set(l.x,32,l.z)
+   light.position.set(l.x,l.y??32,l.z)
    light.color.set(l.tint)
    light.distance=l.radius
    light.intensity=profile&&i?0:l.power*(l.flashing?.55+.45*Math.sin(time*9):1)
@@ -370,26 +269,6 @@ function createCity(overlay){
  function markers(){
   if(difficulty.number===2)return marketMarkers()
   if(local)return drawDistrictFX()
-  ctx.save()
-  ctx.globalCompositeOperation='lighter'
-  cars.forEach(([x,z],i)=>{
-   if(Math.abs(x-hero.x)>camera.right+230||Math.abs(z-hero.y)>camera.top*1.2+160)return
-   for(const side of [-1,1]){
-    const y=z+side*16-7
-    const beam=ctx.createLinearGradient(x+50,y,x+212,y)
-    beam.addColorStop(0,'#ffd99166');beam.addColorStop(1,'#ffb44a00')
-    ctx.fillStyle=beam;ctx.beginPath()
-    ctx.moveTo(x+51,y-4);ctx.lineTo(x+211,y-42)
-    ctx.lineTo(x+211,y+42);ctx.lineTo(x+51,y+4);ctx.fill()
-    glow(x+52,y,25,'#ffc554')
-   }
-   if(i<2){
-    ctx.globalAlpha=.6+.35*Math.sin(time*9)
-    glow(x-8,z-20,55,'#ff2114')
-    ctx.globalAlpha=1
-   }
-  })
-  ctx.restore()
   for(const e of mobs){
    if(Math.abs(e.x-hero.x)>camera.right+28||Math.abs(e.y-hero.y)>camera.top/.866+82)continue
    if(e.resist){

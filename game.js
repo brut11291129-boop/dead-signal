@@ -64,28 +64,37 @@ function resume(){
 }
 function menu(){
  panel('menu',weapons[profile.gun].name+'　 /　 '+wallet(),'DEAD SIGNAL','',[
- ['<small>15 ВОЛН　 /　 3 БОССА</small><b>Кампания</b><span>Пройдено районов　'+profile.cleared+' / 15</span><strong>Выбрать карту　→</strong>',districtMenu,'mode campaignMode'],
+ ['<small>15 ВОЛН　 /　 3 БОССА</small><b>Кампания</b><span>Пройдено уровней　'+profile.cleared+' / 75</span><strong>Выбрать карту　→</strong>',districtMenu,'mode campaignMode'],
  ['<small>10 ВОЛН　 /　 8 КРЫШ</small><b>Оборона города</b><span>Tower Defense　·　Эвакуация</span><strong>Начать оборону　→</strong>',()=>location.href='defense.html','mode defenseMode'],
  ['Магазин　↗',shop,'store'],['Настройки и помощь',optionsMenu,'alt options']])
 }
 function districtMenu(){
  const done=profile.cleared
- panel('maps','КАМПАНИЯ　 /　 '+done+' ИЗ 15　 /　 '+wallet(),'Выбор карты',
- 'Пройди 15 волн и уничтожь трёх боссов, чтобы открыть следующий район.',[
+ panel('maps','КАМПАНИЯ　 /　 '+done+' ИЗ '+campaignSize+'　 /　 '+wallet(),'Выбор локации',
+ 'В каждой локации 5 уровней. Пройди все пять, чтобы открыть следующую.',[
  ...districts.map((name,i)=>{
-  const n=i+1,locked=i>done,cleared=i<done
-  const label=locked?'После карты '+districtId(i):cleared?'✓ Пройдено':'Начать　→'
-  return ['<small>'+districtId(n)+'</small><b>'+name+'</b><span>'+label+'</span>',()=>enterDistrict(n),'district '+(n===2?'marketTile ':'tile'+n+' ')+(locked?'locked':cleared?'cleared':'next'),locked]
+  const first=i*5+1,locked=first>done+1,passed=clamp(done-first+1,0,5)
+  const label=locked?'После уровня '+(first-1):passed===5?'✓ Пройдено 5/5':'Пройдено '+passed+'/5　→'
+  return ['<small>'+districtId(first)+'–'+districtId(first+4)+'</small><b>'+name+'</b><span>'+label+'</span>',()=>stageMenu(i),'district '+(i===1?'marketTile ':'tile'+(i+1)+' ')+(locked?'locked':passed===5?'cleared':'next'),locked]
  }),
  ['← В меню',menu,'alt back'],['Магазин',shop,'alt mapsShop']])
- document.querySelectorAll?.('.district').forEach((b,i)=>{
-  b.title='Здоровье зомби ×'+mapDifficulty(i+1).hp.toFixed(2)+' · Боссы ×'+mapDifficulty(i+1).boss.toFixed(2)
- })
- if(done)document.querySelector('.district.next, .district:last-of-type')?.scrollIntoView?.({block:'nearest'})
+ if(done)document.querySelector('.district.next')?.scrollIntoView?.({block:'nearest'})
+}
+function stageMenu(i){
+ const done=profile.cleared
+ panel('maps','КАМПАНИЯ　 /　 '+done+' ИЗ '+campaignSize,districts[i],
+ '15 волн и 3 босса на каждом уровне. Победи всех боссов и продержись до конца.',[
+ ...Array.from({length:5},(_,k)=>{
+  const stage=i*5+k+1,locked=stage>done+1,passed=stage<=done
+  const label=locked?'После уровня '+(stage-1):passed?'✓ Повторить':stage<=2?'Обучение　→':'Начать　→'
+  return ['<small>'+districtId(stage)+' / 75</small><b>Уровень '+(k+1)+'</b><span>'+label+'</span>',()=>enterDistrict(stage),'district stage '+(i===1?'marketTile ':'tile'+(i+1)+' ')+(locked?'locked':passed?'cleared':'next'),locked]
+ }),
+ ['← Локации',districtMenu,'alt back'],['Магазин',shop,'alt mapsShop']])
+ $('#overlay').scrollTop=0
 }
 function optionsMenu(){
  panel('options','DEAD SIGNAL','Как играть',[
- 'Кампания · Продержись 15 волн и уничтожь трёх боссов. Победа открывает следующий район.',
+ 'Кампания · Продержись 15 волн и уничтожь трёх боссов. В каждой из 15 локаций по 5 уровней.',
  'Стартовое здоровье — 100 HP. Броня уменьшает урон, аптечки восстанавливают 30% максимального HP.',
  'Двигайся пальцем, стрелками или WASD. Огонь автоматический. Коснись врага, чтобы выбрать цель. Удерживай кнопку мыши для ручного огня.',
  'Собирай кристаллы и выбирай усиления. Три разных навыка ветки открывают шанс на суперкарточку. Две суперкарточки и обе основы III открывают шанс на SSS.',
@@ -94,7 +103,7 @@ function optionsMenu(){
  ].join('\n\n'),[['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Звук выключен':'Звук включён',()=>{platform.mute();optionsMenu()},'alt'],...(platform.muted||!window.AudioContext?[]:[['Звуки боя',soundGallery,'alt']]),[document.getElementById('fpsReadout').hidden?'Показать FPS':'Скрыть FPS',()=>{toggleFrameRate();optionsMenu()},'alt'],['В меню',menu]])
 }
 function pause(){
- if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',districts[difficulty.number-1]+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
+ if(state==='play')panel('pause','ВОЛНА '+wave,'Пауза',(hero.campaign?stageName(difficulty.stage):districts[difficulty.number-1])+' · '+districtRules[difficulty.number-1][1],[['Продолжить',resume],['Звук и графика',()=>battlePrefs.open(false),'alt preferences'],[platform.muted?'Включить звук':'Выключить звук',()=>{platform.mute();state='play';pause()},'alt'],['В меню',menu,'alt']])
  else if(state==='pause')resume()
 }
 let fightSpeed=1
@@ -117,18 +126,7 @@ onkeydown=e=>{
  if(state==='play')keys.add(e.code)
 }
 onkeyup=e=>keys.delete(e.code)
-const cars=[[-320,-165],[328,184],[430,-350],[-600,370],[90,640],[-175,-690],[840,70],[-900,-270]]
-const blocks=[-1350,-450,450,1350]
-function avoidBuildings(unit){
- if(hasLayout())return marketResolve(unit)
- if(!city)return
- const x=blocks[Math.round((unit.x+1350)/900)]
- const y=blocks[Math.round((unit.y+1350)/900)]
- const dx=unit.x-x,dy=unit.y-y
- if(Math.abs(dx)>=173||Math.abs(dy)>=173)return
- if(Math.abs(dx)>Math.abs(dy))unit.x=x+Math.sign(dx)*173
- else unit.y=y+(Math.sign(dy)||1)*173
-}
+function avoidBuildings(unit){marketResolve(unit)}
 function start(test,preview=false,sandbox=false){
  if(!preview&&!audio&&window.AudioContext)audio=new AudioContext()
  platform.sound()
@@ -138,7 +136,7 @@ function start(test,preview=false,sandbox=false){
  sector=random(TAU);recoil=0
  boss=focus=null;trial=null
  const campaign=!test&&!preview&&!sandbox,kit=loadout(campaign)
- difficulty=mapDifficulty(campaign?profile.selected:1)
+ difficulty=mapDifficulty(campaign?profile.selected:1,!campaign)
  hero={...kit,campaign,earned:0,x:0,y:0,a:-.6,hp:kit.maxHP,immune:0,reload:0,reloadDuration:kit.gun.reload,fire:0}
  nextMed=38;bosses=[];bossKills=hitsTaken=0;records=[];logWave()
  resetVisuals()
@@ -161,7 +159,7 @@ function notify(text){
  $('#toast').textContent=text;noticeUntil=time+3
 }
 function finish(win){
- panel('end',hero.demo?'ПОЛИГОН · '+hero.gun.name:trial?trial+' · '+hero.gun.name:quick==='late'?'ОРДА · 12':quick?'ДЕТОНАЦИЯ':districts[difficulty.number-1],win?(hero.unlocked?'Открыто · '+districts[hero.unlocked-1]:hero.unlocked===0?'Кампания пройдена':'Выжили'):'Герой пал',
+ panel('end',hero.demo?'ПОЛИГОН · '+hero.gun.name:trial?trial+' · '+hero.gun.name:quick==='late'?'ОРДА · 12':quick?'ДЕТОНАЦИЯ':districts[difficulty.number-1],win?(hero.unlocked?'Открыто · '+stageName(hero.unlocked):hero.unlocked===0?'Кампания пройдена':'Выжили'):'Герой пал',
  (fullRun()&&!hero.demo?'Орда ×'+density+' · Волна '+wave+'/15 · Боссы '+bossKills+(trial?'/1 · ':'/3 · '):'')+'Время '+Math.floor(time-(trial?630:0))+' с · Убито '+kills+' · Взрывов '+explosions+' · Уровень '+level+(hero.campaign?' · Заработано '+hero.earned+' кр. · Баланс '+wallet():''),
  [...(hero.unlocked?[['Следующая карта',()=>enterDistrict(hero.unlocked)]]:[]),...(hero.campaign?[['Выбор карты',districtMenu,'alt']]:[]),['Ещё раз',()=>hero.demo?tryWeapon(hero.demo):trial?testBuild(trial,hero.weapon):practice?training(practice):start(quick)],...(trial?[['Другие сборки',()=>laboratory(hero.weapon),'alt']]:[]),...(hero.campaign||hero.demo?[['Магазин',shop]]:[]),['В меню',menu,'alt']])
  
@@ -192,7 +190,7 @@ function spawn(big=false,r=400,direction=null){
  for(let i=0;i<30;i++){
   const a=direction!==null&&i<6?direction+random(.65)-.325:random(TAU)
   x=hero.x+Math.cos(a)*r;y=hero.y+Math.sin(a)*r
-  if(Math.max(Math.abs(x),Math.abs(y))<limit&&(hasLayout()?!marketInside(x,y,26):!fullRun()||!blocks.some(v=>Math.abs(x-v)<180)||!blocks.some(v=>Math.abs(y-v)<180)))break
+  if(Math.max(Math.abs(x),Math.abs(y))<limit&&(!marketInside(x,y,26)))break
  }
  const tough=!fullRun()&&!big&&wave>=6&&Math.random()<Math.min(.34,.1+(wave-6)*.035)
  const baseHP=20+wave*4+Math.max(0,wave-5)**2*1.25
@@ -567,6 +565,7 @@ function update(dt){
  hero.dx=dx;hero.dy=dy
  hero.x=clamp(hero.x+dx/length*dt*hero.moveSpeed*(hero.boostUntil>time?1.35:1),-limit,limit)
  hero.y=clamp(hero.y+dy/length*dt*hero.moveSpeed*(hero.boostUntil>time?1.35:1),-limit,limit)
+ if(difficulty.number===1)marketResolve(hero)
  if(difficulty.number===2)marketStep()
  if(difficulty.number>=3)areaTick(dt)
  hero.immune=Math.max(0,hero.immune-dt)
@@ -580,13 +579,6 @@ function update(dt){
  for(const unit of [hero,...mobs]){
   if(unit.cast)continue
   avoidBuildings(unit)
-  if(hasLayout())continue
-  for(const [x,y] of cars){
-   const ox=unit.x-clamp(unit.x,x-49,x+49),oy=unit.y-clamp(unit.y,y-22,y+22)
-   if(Math.abs(ox)>=14||Math.abs(oy)>=14)continue
-   const d=Math.hypot(ox,oy)
-   if(d&&d<14){unit.x+=ox*(14/d-1);unit.y+=oy*(14/d-1)}
-  }
  }
  separate()
  if(hasLayout())for(const e of mobs)marketResolve(e)
@@ -675,32 +667,14 @@ for(let i=0;i<6;i++){
 for(let i=0;i<10;i++)road.fillRect(446,175+i*26,45,13)
 const asphalt=ctx.createPattern(pavement,'repeat')
 function street(){
- if(hasLayout()){
-  rect(-limit,-limit,limit*2,limit*2,"#5a5149")
-  for(const o of marketLots)rect(o.x-o.w/2,o.y-o.d/2,o.w,o.d,o.kind==="stall"?"#a64235":"#46352e")
-  if(difficulty.number===2)marketMarkers();else drawDistrictFX();return
+ rect(-limit,-limit,limit*2,limit*2,difficulty.number===1?asphalt:'#5a5149')
+ for(const o of marketLots){
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(-(o.angle||0))
+  rect(-o.w/2,-o.d/2,o.w,o.d,o.kind==='car'?(o.taxi?'#f7ac29':'#41879c'):o.kind==='stall'?'#a64235':'#46352e')
+  ctx.restore()
  }
- rect(-3000,-3000,6000,6000,'#101723')
- rect(-limit,-limit,limit*2,limit*2,asphalt)
- ctx.strokeStyle='#ffae48';ctx.lineWidth=6;ctx.strokeRect(-limit,-limit,limit*2,limit*2)
- for(let i=0;i<cars.length;i++){
-  const [x,y]=cars[i]
-  glow(x+112,y,118,'#ffcb775c')
-  rect(x-55,y-24,112,59,'#0a1119aa')
-  rect(x-51,y-29,102,53,i?'#111d2b':'#aec6d6')
-  rect(x-48,y-27,96,46,i?'#53677a':'#d7e8ee')
-  rect(x-32,y-26,62,43,'#112233')
-  rect(x-25,y-29,39,47,i?'#354553':'#ffffff')
-  for(const off of [-20,12]){
-   rect(x+46,y+off,6,9,'#fffada');glow(x+50,y+off,25,'#ffc45c')
-   rect(x-52,y+off,5,9,'#ff3442')
-  }
-  if(i<2){
-   const pulse=1+Math.sin(time*8+i*3)
-   glow(x,y,75+pulse*27,'#ff13267a')
-   rect(x-8,y-10,16,6,'#ff4444')
-  }
- }
+ if(difficulty.number===2)marketMarkers()
+ if(difficulty.number>=3)drawDistrictFX()
 }
 function person(e){
  const player=e===hero
@@ -864,7 +838,7 @@ function draw(){
  hudText('#bosses',(fullRun()&&wave===15&&seconds===0&&bossKills<(trial?1:3)?'Добей боссов · ':'')+bossStatus())
  hudText('#stats',(testing()?'ТЕСТ · ':'')+(quick||practice?'В'+wave:'Волна '+wave+'/15')+'  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  ·  ☠ '+kills+'  ·  Ур. '+level+(level===20?' MAX':''))
  $('#bar').style.width=(level>=20?100:Math.min(100,xp/need*100))+'%'
- hudText('#loadout',(hero.demo?hero.gun.name+' · Проба  ':hero.campaign?districtId(difficulty.number)+' · '+hero.gun.name+(hero.ammoType==='basic'?'':' · '+ammoTypes[hero.ammoType][0])+' · +'+hero.earned+' кр.  ':'')+Object.entries(levels).map(([k,v])=>(cardInfo(k,usingBow())[0])+(special(k)?'':' '+v)).join('  ·  ')+(hero.reload>0?'  ⟳ Перезарядка':''))
+ hudText('#loadout',(hero.demo?hero.gun.name+' · Проба  ':hero.campaign?districtId(difficulty.stage)+'/75 · '+hero.gun.name+(hero.ammoType==='basic'?'':' · '+ammoTypes[hero.ammoType][0])+' · +'+hero.earned+' кр.  ':'')+Object.entries(levels).map(([k,v])=>(cardInfo(k,usingBow())[0])+(special(k)?'':' '+v)).join('  ·  ')+(hero.reload>0?'  ⟳ Перезарядка':''))
 }
 let last=0
 function frame(now){

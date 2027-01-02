@@ -23,30 +23,67 @@ for(const s of [-1,1]){
  marketLot('crates',s*572,0,86,94)
  marketPads.push({x:s*193,y:0,ready:0})
 }
-const hasLayout=()=>difficulty.number>=2
+const hasLayout=()=>difficulty.number>=1
 function marketInside(x,y,r=14){
- return outsideArea(x,y,r)||marketLots.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(y-o.y)<o.d/2+r)
+ return outsideArea(x,y,r)||marketLots.some(o=>{
+  const dx=x-o.x,dy=y-o.y
+  return Math.abs(o.angle?dx*o.cos-dy*o.sin:dx)<o.w/2+r&&Math.abs(o.angle?dx*o.sin+dy*o.cos:dy)<o.d/2+r
+ })
 }
 function marketResolve(u){
  const r=u.big?22:14
+ const startX=u.x,startY=u.y
+ let pushed=false
  const [l,h,b,t]=area.bounds
  u.x=clamp(u.x,l+r,h-r);u.y=clamp(u.y,b+r,t-r)
  for(const o of marketLots){
+  if(o.angle){
+   const x=u.x-o.x,y=u.y-o.y
+   const dx=x*o.cos-y*o.sin,dy=x*o.sin+y*o.cos
+   const px=o.w/2+r-Math.abs(dx),py=o.d/2+r-Math.abs(dy)
+   if(px<=0||py<=0)continue
+   const a=px<py?(Math.sign(dx)||1)*(px+.001):0,b=px<py?0:(Math.sign(dy)||1)*(py+.001)
+   u.x+=a*o.cos+b*o.sin;u.y+=b*o.cos-a*o.sin
+   if(u.rush>0)u.rush=0
+   continue
+  }
   const dx=u.x-o.x,px=o.w/2+r-Math.abs(dx)
   if(px<=0)continue
   const dy=u.y-o.y,py=o.d/2+r-Math.abs(dy)
   if(py<=0)continue
+  pushed=true
   if(px<py)u.x=o.x+(dx<0?-1:1)*(o.w/2+r)
   else u.y=o.y+(dy<0?-1:1)*(o.d/2+r)
   if(u.rush>0)u.rush=0
  }
+ // Two touching props can push the body back into one another. Project onto
+ // the closest exposed face or corner of their union, including diagonal steps.
+ if(pushed&&area.n===1&&marketInside(u.x,u.y,r-.01)){
+  const xs=[startX],ys=[startY]
+  for(const o of marketLots){
+   if(o.angle||Math.abs(o.x-startX)>o.w/2+r+50||Math.abs(o.y-startY)>o.d/2+r+50)continue
+   xs.push(o.x-o.w/2-r,o.x+o.w/2+r)
+   ys.push(o.y-o.d/2-r,o.y+o.d/2+r)
+  }
+  let best=Infinity
+  for(const x of xs)for(const y of ys){
+   const d=(x-startX)**2+(y-startY)**2
+   if(d<best&&!marketInside(x,y,r-.01)){best=d;u.x=x;u.y=y}
+  }
+ }
 }
 // Slab intersection. Shots clear fruit crates, but not kiosks or halls.
 function marketBlocked(x,y,X,Y,r=0,shot=false){
- const dx=X-x,dy=Y-y
+ const vx=X-x,vy=Y-y
  for(const o of marketLots){
-  if(shot&&o.kind==='crates')continue
-  const w=o.w/2+r,h=o.d/2+r,ox=o.x-x,oy=o.y-y
+  if(shot&&(o.kind==='crates'||area.n===1&&o.kind!=='house'&&o.kind!=='shop'))continue
+  let dx=vx,dy=vy,ox=o.x-x,oy=o.y-y
+  if(o.angle){
+   dx=vx*o.cos-vy*o.sin;dy=vx*o.sin+vy*o.cos
+   const u=ox*o.cos-oy*o.sin
+   oy=ox*o.sin+oy*o.cos;ox=u
+  }
+  const w=o.w/2+r,h=o.d/2+r
   if(Math.abs(ox-dx/2)>w+Math.abs(dx/2)||Math.abs(oy-dy/2)>h+Math.abs(dy/2))continue
   const a=dx?(ox-w)/dx:-Infinity,b=dx?(ox+w)/dx:Infinity
   const c=dy?(oy-h)/dy:-Infinity,d=dy?(oy+h)/dy:Infinity
@@ -95,7 +132,10 @@ function marketRoute(){
  }
 }
 function resetMarket(){
- routeField=marketRoute()
+ if(area.n===1){
+  const small=crossroadsRoute(14),large=crossroadsRoute(22)
+  routeField=(e,a)=>(e.big?large:small)(e,a)
+ }else routeField=marketRoute()
  for(const p of marketPads)p.ready=0
  hero.boostUntil=0
 }
@@ -129,4 +169,58 @@ function marketMarkers(){
   ctx.arc(hero.x,hero.y,23,0,TAU*(hero.boostUntil-time)/4);ctx.stroke()
  }
  ctx.restore()
+}
+// Visibility graph for rotated cars and tight pavement corners. Compute once
+// per body radius, then share a shortest-path tree across the entire horde.
+function crossroadsRoute(r){
+ const nodes=[]
+ const clear=(a,b)=>!marketBlocked(a.x,a.y,b.x,b.y,r-.15)
+ for(const o of marketLots)for(const i of [-1,1])for(const j of [-1,1]){
+  const u=i*(o.w/2+r+.35),v=j*(o.d/2+r+.35)
+  const x=o.x+(o.angle?u*o.cos+v*o.sin:u),y=o.y+(o.angle?v*o.cos-u*o.sin:v)
+  if(marketInside(x,y,r))continue
+  const p={x,y,links:[]}
+  for(const q of nodes)if(clear(p,q)){
+   const d=Math.hypot(x-q.x,y-q.y)
+   p.links.push([q,d]);q.links.push([p,d])
+  }
+  nodes.push(p)
+ }
+ let lastX=Infinity,lastY=Infinity,target
+ function rebuild(){
+  lastX=hero.x;lastY=hero.y
+  target={x:lastX,y:lastY,big:r===22};marketResolve(target)
+  let nearest,minimum=Infinity
+  for(const p of nodes){
+   p.done=false
+   const d=Math.hypot(p.x-target.x,p.y-target.y)
+   p.cost=clear(p,target)?d:Infinity
+   if(d<minimum){nearest=p;minimum=d}
+  }
+  if(!nodes.some(p=>isFinite(p.cost)))nearest.cost=minimum
+  for(;;){
+   let best
+   for(const p of nodes)if(!p.done&&isFinite(p.cost)&&(!best||p.cost<best.cost))best=p
+   if(!best)break
+   best.done=true
+   for(const [q,d] of best.links)if(best.cost+d<q.cost)q.cost=best.cost+d
+  }
+ }
+ return (e,direct)=>{
+  if(e.turnAt>time&&e.directPath)return direct
+  if(e.turnAt>time&&e.waypoint&&Math.abs(e.x-e.waypoint.x)+Math.abs(e.y-e.waypoint.y)>5)return e.turn
+  e.turnAt=time+.12;e.waypoint=null
+  e.directPath=clear(e,hero)
+  if(e.directPath)return direct
+  if(Math.abs(hero.x-lastX)+Math.abs(hero.y-lastY)>3)rebuild()
+  if(clear(e,target))return Math.atan2(target.y-e.y,target.x-e.x)
+  let score=Infinity
+  for(const p of nodes){
+   if(p.cost>=score)continue
+   const dx=p.x-e.x,dy=p.y-e.y,d=Math.sqrt(dx*dx+dy*dy)
+   if(d<.2||d+p.cost>=score||!clear(e,p))continue
+   score=d+p.cost;e.waypoint={x:p.x,y:p.y}
+  }
+  return e.turn=e.waypoint?Math.atan2(e.waypoint.y-e.y,e.waypoint.x-e.x):direct
+ }
 }

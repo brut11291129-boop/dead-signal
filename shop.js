@@ -30,7 +30,7 @@ function tryWeapon(id){
 }
 let temporary=false,tab='hero'
 function newProfile(){
- return {cleared:0,selected:1,credits:0,...Object.fromEntries(perkIds.map(k=>[k,0])),owned:false,unlocked:['rifle'],gun:'rifle',ammo:'basic',rounds:['basic']}
+ return {campaignVersion:2,cleared:0,selected:1,credits:0,...Object.fromEntries(perkIds.map(k=>[k,0])),owned:false,unlocked:['rifle'],gun:'rifle',ammo:'basic',rounds:['basic']}
 }
 function loadProfile(){
  const p=newProfile()
@@ -43,8 +43,8 @@ function loadProfile(){
     data.speed*=2;data.reload*=2
    }
    for(const k of ['credits',...perkIds])if(Number.isSafeInteger(data[k]))p[k]=Math.max(0,Math.min(data[k],perks[k]?.[1]??Number.MAX_SAFE_INTEGER))
-   if(Number.isInteger(data.cleared))p.cleared=Math.min(15,Math.max(0,data.cleared))
-   p.selected=Math.min(15,p.cleared+1)
+   if(Number.isInteger(data.cleared))p.cleared=Math.min(75,Math.max(0,data.cleared)*(data.campaignVersion===2?1:5))
+   p.selected=Math.min(75,p.cleared+1)
    p.owned=data.owned===true
    for(const id of Object.keys(weapons))if((Array.isArray(data.unlocked)&&data.unlocked.includes(id)||id==='shotgun'&&p.owned)&&!p.unlocked.includes(id))p.unlocked.push(id)
    if(p.unlocked.includes(data.gun))p.gun=data.gun
