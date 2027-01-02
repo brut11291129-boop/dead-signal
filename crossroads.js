@@ -13,31 +13,58 @@ const b=(...a)=>add('b',...a),lit=(...a)=>add('l',...a),round=(...a)=>add('r',..
 function light(x,y,z,tint,power,radius){lights.push({x,y,z,tint,power,radius})}
 function surface(w,h){let v=document.createElement('canvas');v.width=w;v.height=h;return v.getContext('2d')}
 function texture(c){const t=new T.CanvasTexture(c.canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-const a=surface(3072,3072),scale=3072/2700
-a.scale(scale,scale);a.translate(1350,1350)
+const a=surface(3072,3072),scale=3072/3900
+a.scale(scale,scale);a.translate(1950,1950)
 function paint(x,z,w,h,col){a.fillStyle=col;a.fillRect(x,z,w,h)}
 function oval(x,z,w,h,col){
  a.save();a.translate(x,z);a.scale(w,h);let g=a.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');a.fillStyle=g;a.fillRect(-1,-1,2,2);a.restore()
 }
-paint(-1350,-1350,2700,2700,'#2b3747')
+paint(-1950,-1950,3900,3900,'#2b3747')
 for(let i=0;i<2300;i++)oval(rnd()*2700-1350,rnd()*2700-1350,rnd()*80+6,3+rnd()*56,i%2?'#080f202f':'#8ba6b621')
-function stripe(){
+// Continuous boulevards. Leave the intersection boxes free of lane lines.
+const axes=[-900,0,900],rows=[-900,-100,900]
+for(const x of axes)for(const z of rows){
  for(const side of [-1,1]){
- for(let i=0;i<2;i++)paint(side*200,-106+i*10,side*600,2.4,'#e1a557')
- for(let x=225;x<800;x+=77)for(const y of [-156,-44])paint(side*x,y,side*36,2,'#acb8b8')
- paint(side*189,-196,side*5,192,'#bfc4be')
- for(let k=0;k<11;k++)paint(side*143,-193+k*17.6,side*34,9,'#bbc4c5')
- for(const y of [-202,1])paint(side*126,y,side*700,2,'#ebc984')
+  for(let i=0;i<11;i++){
+   paint(x+side*144,z-93+i*17.6,side*33,9,'#bbc4c5')
+   paint(x-110+i*21,z+side*120,11,side*29,'#bbc4c5')
+  }
+  paint(x+side*189,z-96,side*4,192,'#bfc4be')
+  paint(x-113,z+side*160,226,side*4,'#bfc4be')
+  const dx=x===0?450:side*x>0?1100:450
+  const dz=z===-100?(side<0?400:500):side*z>0?1100:z<0?400:500
+  for(const d of [-5,5]){
+   paint(x+side*200,z+d,side*(dx-200),2,'#dca95e')
+   paint(x+d,z+side*170,2,side*(dz-170),'#dca95e')
+  }
+  for(const d of [-1,1]){
+   paint(x+side*126,z+d*102,side*(dx-126),2,'#d4c492')
+   paint(x+d*119,z+side*110,2,side*(dz-110),'#d4c492')
+   for(let j=213;j<dx-26;j+=75)paint(x+side*j,z+d*52,side*34,2,'#aab8c0')
+   for(let j=189;j<dz-26;j+=75)paint(x+d*61,z+side*j,2,side*33,'#aab8c0')
+  }
  }
 }
-stripe();a.save();a.translate(0,-100);a.rotate(Math.PI/2);a.scale(.84,1.18);a.translate(0,100);stripe();a.restore()
+// Tile the full blocks, including the back streets beyond the playable border.
+for(const [l,r] of [[-1950,-1026],[-774,-126],[126,774],[1026,1950]])
+for(const [t,u] of [[-1950,-1010],[-790,-210],[10,790],[1010,1950]]){
+ paint(l,t,r-l,u-t,'#354554')
+ for(let x=l;x<r;x+=30)for(let y=t;y<u;y+=30){
+  const edge=Math.min(x-l,r-x,y-t,u-y)
+  const shades=edge<90?['#637180','#5a6876','#62707b']:['#475764','#465560','#495968']
+  paint(x+.7,y+.7,Math.min(28.8,r-x-1),Math.min(28.8,u-y-1),shades[Math.floor(rnd()*3)])
+ }
+ for(const x of [l+4,r-4])for(let y=t;y<u;y+=32)b(x,5,y+Math.min(32,u-y)/2,7,5,Math.min(32,u-y)-.6,0xa4aeb1)
+ for(const y of [t+4,u-4])for(let x=l;x<r;x+=32)b(x+Math.min(32,r-x)/2,5,y,Math.min(32,r-x)-.6,5,7,0xa4aeb1)
+}
+for(const o of layout.lots)if(o.kind!=='car')oval(o.x,o.y,o.w*.78+20,o.d*.78+20,'#030d21e8')
 for(let i=0;i<135;i++){
- let x=rnd()*1420-710,z=rnd()*950-630
+ let x=rnd()*2700-1350,z=rnd()*2700-1350
  a.beginPath();a.moveTo(x,z)
  for(let j=0;j<14;j++){x+=rnd()*12-2;z+=rnd()*13-6;a.lineTo(x,z)}
  a.lineWidth=rnd()*1.25+.4;a.strokeStyle='#121e2c99';a.stroke()
 }
-for(let i=0;i<32000;i++)paint(rnd()*1500-750,rnd()*950-630,rnd()*4,.4+rnd(),i%2?'#19202e55':'#5d677085')
+for(let i=0;i<32000;i++)paint(rnd()*2700-1350,rnd()*2700-1350,rnd()*4,.4+rnd(),i%2?'#19202e55':'#5d677085')
 for(const d of [0,30]){
  a.lineWidth=5;a.beginPath();a.moveTo(-590,-62+d);a.bezierCurveTo(-250,-70+d,-276,-158+d,-64,-136+d);a.strokeStyle='#0c152437';a.stroke()
 }
@@ -48,21 +75,6 @@ function glint(x,z,col,r=50){
  a.globalAlpha=(1-f)*rnd()*.6;paint(u,z+f*r*1.6,1+rnd()*9,.45+rnd()*1.45,col)
  }
  a.globalAlpha=1
-}
-for(const side of [-1,1])for(const dir of [-1,1]){
- const X=side*495,Z=-100+dir*418
- round(X,0,Z,738,10,618,0x38485a)
- for(let i=0;i<26;i++){
- const x=side*(150+i*27),z=-100+dir*(115+i*27)
- b(x,5,-100+dir*113,26.6,5,8,0xb0b6b8)
- b(side*130,5,z+dir*10,8,5,26.6,0xb0b6b8)
- for(let j=0;j<3;j++){
- const co=[0x586371,0x57616a,0x606c78,0x667380][rnd()*4|0]
- b(x,5,-100+dir*(130+25*j),26.6,4,24.5,co)
- b(side*(147+27*j),5,z+dir*81,26.6,4,26.4,co)
- }
- }
- oval(side*143,-100+dir*119,90,64,'#04112797')
 }
 const dark=0x1b2b3c,steel=0x495767,cream=0xe5d6b7
 function sign(x,y,z,w,h,label,fg,bg){
@@ -349,10 +361,76 @@ for(let j=0;j<2;j++){
  const z=-214+j*8,curve=new T.CatmullRomCurve3([new V(-165,121,z),new V(0,79+j*13,z),new V(166,121,z)])
  mesh(new T.TubeGeometry(curve,24,.82,6,false),new T.MeshPhongMaterial({color:black}),0,0,0)
 }
+// Corner services on the outer blocks, with glazed bays and rooftop equipment.
+const stores=[
+ ['КОФЕ',0x77382e,'#793329','#ffe0a0'],['КНИГИ',0x395878,'#253d65','#95edff'],
+ ['ПОЧТА',0x425e96,'#284179','#c1efff'],['РАДИО',0x974736,'#59252b','#ffaf70'],
+ ['ЦВЕТЫ',0x7d4860,'#5b2a46','#ffd4e5'],['МЕТРО',0x28645c,'#194940','#9dffcc'],
+ ['ПИЦЦА',0x984532,'#852a1b','#ffeca1'],['СЕРВИС',0x485567,'#203444','#ffd271']
+]
+let storeIndex=0
+for(const o of layout.lots){
+ const x=o.x,z=o.y
+ if(o.kind==='stop'){
+  const side=Math.sign(x-axes.find(v=>Math.abs(v-x)<200))
+  const back=x+side*19
+  for(const dz of [-42,42]){
+   cyl(back,43,z+dz,4,82,4,steel)
+   cyl(x-side*18,43,z+dz,3,82,3,steel)
+   b(x,72,z+dz,41,4,4,dark)
+  }
+  for(const dz of [-28,0,28]){
+   b(back,43,z+dz,2,63,26,0x356077)
+   b(back,49,z+dz,3,2,26,cream)
+  }
+  round(x,84,z,53,6,104,0x1e3448)
+  for(const dx of [-16,0,16])round(x+dx,88,z,15,3,98,dx?0x457786:0x60919a)
+  lit(x-side*22,80,z,4,3,92,0xffe6a8)
+  for(const dx of [-6,0,6])round(x+side*8+dx,23,z,5,3,65,0xa26034)
+  for(const dz of [-25,25])b(x+side*8,15,z+dz,14,15,3,dark)
+  light(x-side*34,54,z,0xffdea6,4800,125)
+  glint(x-side*58,z,'#ffb765',58)
+  for(const dz of [-79,79])paint(x-side*68,z+dz,side*52,2,'#d9b66d')
+  for(let dz=-76;dz<79;dz+=21)paint(x-side*68,z+dz,2,12,'#d9b66d')
+ }
+ if(o.kind==='avenueTree')tree(x,z)
+ if(o.kind==='lamp'){
+  const dir=rows.find(y=>Math.abs(y-z)===129)>z?1:-1
+  cyl(x,18,z,13,23,13,dark);cyl(x,63,z,4,110,4,steel)
+  round(x,117,z+dir*15,5,5,35,steel)
+  round(x,115,z+dir*30,17,7,24,dark)
+  lit(x,111,z+dir*30,14,2,20,0xffe6ae)
+  glint(x,z+dir*54,'#ffc471',64);light(x,81,z+dir*36,0xffbf73,6800,165)
+ }
+ if(o.kind!=='kiosk')continue
+ const [name,color,back,fg]=stores[storeIndex++],h=97+(storeIndex%3)*11
+ round(x,h/2,z,194,h,88,color)
+ for(const y of [10,72,h])b(x,y,z,197,5,91,y===10?dark:cream)
+ b(x,h+3,z,188,3,83,steel)
+ for(const dir of [-1,1]){
+  b(x+dir*94,h+6,z,4,9,86,cream)
+  b(x,h+6,z+dir*42,190,9,4,cream)
+  for(const offset of [-24,0,24])b(x+dir*97,43,z+offset,2,36,16,dark)
+ }
+ for(let j=-2;j<=2;j++){
+  const q=x+j*36
+  windowUnit(q,42,z+45,28,44,13,j===0?'night':storeIndex%2?'gold':'aqua')
+  b(q,17,z+46,32,3,6,cream)
+  for(let k=0;k<3;k++)round(q-12+k*12,68,z+55,12,4,24,k===1&&storeIndex%2?cream:color,0,0,.2)
+ }
+ sign(x,87,z+49,125,24,name,fg,back)
+ round(x-47,h+14,z,50,20,37,0x82919c)
+ cyl(x-47,h+25,z,30,3,30,dark)
+ for(const r of [6,10,14])add('rim',x-47,h+27,z,r,9,r,0x8c999d)
+ for(let j=0;j<4;j++)b(x+36,h+6,z-22+j*11,64,5,8,0x344354)
+ const glow=storeIndex%2?0xffab5a:0x5dedd9
+ glint(x,z+67,storeIndex%2?'#ff8b38':'#13efcf',87)
+ light(x,48,z+62,glow,5900,166)
+}
 elevation=0
 shapes.lid=new T.CylinderGeometry(.5,.5,1,40)
 shapes.rim=new T.TorusGeometry(1,.035,6,40).rotateX(-Math.PI/2)
-for(const [x,z] of [[-408,-77],[112,-23],[450,-172]]){
+for(const [x,z] of [...layout.junctions.map(j=>[j.x+72*j.flip,j.y-68]),[-408,-77],[112,-23],[450,-172]]){
  oval(x,z,24,24,'#060915ee')
  add("lid",x,.4,z,34,.86,34,0x111924)
  add("lid",x,.85,z,31.8,.58,31.8,0x505664)
@@ -370,8 +448,9 @@ for(let i=0;i<95;i++){
  const x=(rnd()-.5)*1030,z=i%2?-203+rnd()*45:-22+rnd()*30
  b(x,1,z,rnd()*7+1,.6,3+rnd()*4,i%3?0x9d9589:0xe1cbae,rnd()*6)
 }
+const fleet=[streetCar(T,false),streetCar(T,true)]
 for(const {x,y:z,angle:rot,taxi} of layout.lots.filter(o=>o.kind==='car')){
- const car=streetCar(T,taxi)
+ const car=fleet[Number(taxi)].clone()
  car.position.set(x,.1,z);s.add(car)
  car.rotation.y=rot
  oval(x,z,88,49,'#030913fe')
@@ -389,6 +468,14 @@ for(const {x,y:z,angle:rot,taxi} of layout.lots.filter(o=>o.kind==='car')){
  a.restore()
  glint(h,k,'#fee6ac',31)
  glint(x-52*Math.cos(rot),z+52*Math.sin(rot),'#ff3814',43)
+}
+for(const {x,y} of layout.junctions){
+ for(const side of [-1,1]){
+  const u=x+side*245,v=y+side*82
+  oval(u,v,82,19,'#051325aa')
+  for(let i=0;i<75;i++)paint(u+rnd()*114-57,v+rnd()*14-7,1+rnd()*11,.9,'#94cff644')
+  for(let i=0;i<80;i++)paint(x+side*(149+rnd()*297),y+side*(93+rnd()*15),1+rnd()*3,2,i%2?'#966b30':'#132235')
+ }
 }
 for(let j=0;j<10;j++){
  const x=(j%2?-1:1)*(235+420*rnd()),z=j%3?-25:-180
@@ -409,15 +496,6 @@ for(const side of [-1,1]){
  for(let j=0;j<4;j++){
   const x=side*(124+j*4)
   for(let k=0;k<6;k++)b(x,1.2,-183+k*3,3,1.2,1.6,0x13181f)
- }
-}
-// Continue the streets to the original arena limits.
-for(const sign of [-1,1]){
- for(const offset of [-5,5]){
-  paint(sign*800,-101+offset,sign*550,2,'#dca95e')
-  paint(offset,sign*580,2,sign*770,'#dca95e')
-  paint(-1350,sign*900+offset,2700,2,'#dca95e')
-  paint(sign*900+offset,-1350,2,2700,'#dca95e')
  }
 }
 a.strokeStyle='#e99c55';a.lineWidth=4;a.strokeRect(-1349,-1349,2698,2698)
@@ -471,7 +549,7 @@ const pavementMat=new T.MeshBasicMaterial({map:grain(paving,43),alphaTest:.5,ble
 const pavingMesh=mesh(new T.PlaneGeometry(1600,1600),pavementMat,0,.24,-120)
 pavingMesh.rotation.x=-Math.PI/2;pavingMesh.castShadow=pavingMesh.receiveShadow=false
 const map=texture(a)
-const road=mesh(new T.PlaneGeometry(2700,2700),new T.MeshPhongMaterial({map,bumpMap:map,bumpScale:1.55,shininess:62,specular:0x465775}),0,0,0)
+const road=mesh(new T.PlaneGeometry(3900,3900),new T.MeshPhongMaterial({map,bumpMap:map,bumpScale:1.55,shininess:62,specular:0x465775}),0,0,0)
 road.rotation.x=-Math.PI/2;road.castShadow=false
 for(const [key,items] of Object.entries(batches)){
  const material=glassTypes[key]||(key==='l'?new T.MeshBasicMaterial():key==='spray'?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):new T.MeshPhongMaterial({map:patina,shininess:14,specular:0x101319}))
@@ -491,6 +569,10 @@ let index=0
 for(const o of layout.lots)if(o.kind==='house'){
  const name=['commercial-c','suburban-a','industrial-h','suburban-g','commercial-e'][index++%5]
  houses.put(name,o.x,o.y,o.w,o.d,name.startsWith('commercial')?160:123)
+}
+for(const side of [-1,1])for(const along of [-1650,-1120,-690,-225,225,690,1120,1650]){
+ houses.put('commercial-e',along,side*1650,265,231,141)
+ if(Math.abs(along)<1500)houses.put('industrial-h',side*1650,along,240,278,117)
 }
 function reveal(x,z){
  houses.reveal(x,z)

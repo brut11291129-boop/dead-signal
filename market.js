@@ -76,7 +76,7 @@ function marketResolve(u){
 function marketBlocked(x,y,X,Y,r=0,shot=false){
  const vx=X-x,vy=Y-y
  for(const o of marketLots){
-  if(shot&&(o.kind==='crates'||area.n===1&&o.kind!=='house'&&o.kind!=='shop'))continue
+  if(shot&&(o.kind==='crates'||area.n===1&&o.kind!=='house'&&o.kind!=='shop'&&o.kind!=='kiosk'))continue
   let dx=vx,dy=vy,ox=o.x-x,oy=o.y-y
   if(o.angle){
    dx=vx*o.cos-vy*o.sin;dy=vx*o.sin+vy*o.cos
@@ -172,10 +172,11 @@ function marketMarkers(){
 }
 // Visibility graph for rotated cars and tight pavement corners. Compute once
 // per body radius, then share a shortest-path tree across the entire horde.
+const streetGraphs=new Map()
 function crossroadsRoute(r){
- const nodes=[]
+ const nodes=streetGraphs.get(r)||[]
  const clear=(a,b)=>!marketBlocked(a.x,a.y,b.x,b.y,r-.15)
- for(const o of marketLots)for(const i of [-1,1])for(const j of [-1,1]){
+ if(!nodes.length)for(const o of marketLots)for(const i of [-1,1])for(const j of [-1,1]){
   const u=i*(o.w/2+r+.35),v=j*(o.d/2+r+.35)
   const x=o.x+(o.angle?u*o.cos+v*o.sin:u),y=o.y+(o.angle?v*o.cos-u*o.sin:v)
   if(marketInside(x,y,r))continue
@@ -186,6 +187,7 @@ function crossroadsRoute(r){
   }
   nodes.push(p)
  }
+ streetGraphs.set(r,nodes)
  let lastX=Infinity,lastY=Infinity,target
  function rebuild(){
   lastX=hero.x;lastY=hero.y
@@ -205,6 +207,7 @@ function crossroadsRoute(r){
    best.done=true
    for(const [q,d] of best.links)if(best.cost+d<q.cost)q.cost=best.cost+d
   }
+  nodes.sort((a,b)=>a.cost-b.cost)
  }
  return (e,direct)=>{
   if(e.turnAt>time&&e.directPath)return direct
@@ -216,7 +219,7 @@ function crossroadsRoute(r){
   if(clear(e,target))return Math.atan2(target.y-e.y,target.x-e.x)
   let score=Infinity
   for(const p of nodes){
-   if(p.cost>=score)continue
+   if(p.cost>=score)break
    const dx=p.x-e.x,dy=p.y-e.y,d=Math.sqrt(dx*dx+dy*dy)
    if(d<.2||d+p.cost>=score||!clear(e,p))continue
    score=d+p.cost;e.waypoint={x:p.x,y:p.y}

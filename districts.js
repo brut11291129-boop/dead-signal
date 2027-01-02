@@ -34,7 +34,7 @@ function layout(n){
   for(const s of sides){
    lot('shop',s*369,-408,346,258)
    lot('planter',s*360,100,168,36)
-   lot('post',s<0?-194:195,16,10,10)
+   lot('post',s<0?-165:166,16,10,10)
   }
   for(const x of [-520,-155,160,511]){
    lot('tree',x,-253,44,44)
@@ -43,7 +43,28 @@ function layout(n){
   for(const x of [-289,422])lot('bench',x,-220,60,21)
   for(const x of [-421,300])lot('bin',x,-238,44,27)
   for(const x of [-165,166])lot('post',x,-214,10,10)
-  for(const [x,y,angle,taxi] of [[-336,-137,-.16,true],[340,-56,3.04,false]]){
+  // Outer junctions share footprints with the renderer, spawns and both route graphs.
+  a.junctions=[]
+  for(const x of [-900,0,900])for(const y of [-900,-100,900]){
+   if(!x&&y===-100)continue
+   const flip=(a.junctions.length%2?1:-1)
+   a.junctions.push({x,y,flip})
+   for(const side of sides){
+    lot('avenueTree',x+side*195,y+side*flip*157,44,44)
+    lot('lamp',x-side*159,y+side*flip*129,12,12)
+   }
+  }
+  for(const s of sides){
+   for(const [x,y] of [[420,-706],[520,703],[1140,-373],[1140,263]]){
+    lot('kiosk',s*x,y,194,88)
+   }
+  }
+  for(const x of [-900,0,900])for(const [i,y] of [-1230,-485,396,1230].entries()){
+   const side=i%2?1:-1
+   lot('avenueTree',x+side*169,y-63,44,44)
+   lot('stop',x-side*164,y+49,46,94)
+  }
+  for(const [x,y,angle,taxi] of [[-336,-137,-.16,true],[340,-56,3.04,false],[-1200,-954,.09,false],[-554,-854,3.07,true],[345,-952,.1,false],[946,-545,1.52,true],[-944,-491,-1.62,false],[-1150,-147,.12,true],[1200,-42,3.06,false],[-850,407,-1.51,true],[851,378,1.62,false],[47,534,1.55,true],[-1187,950,3.06,false],[-338,849,.08,true],[535,953,3.12,false],[1204,850,-.08,true],[48,-1200,1.6,false],[-47,1208,-1.52,false]]){
    a.lots.push({kind:'car',x,y,w:124,d:47,angle,taxi,cos:Math.cos(angle),sin:Math.sin(angle)})
   }
   break

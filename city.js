@@ -233,7 +233,7 @@ function createCity(overlay){
    crossing.group.visible=difficulty.number===1
    if(crossing.group.visible)crossing.reveal(x,z)
   }
-  if(mobile){
+  if(mobile||difficulty.number===1){
    const decor=local?local.group.children:bazaar?market.group.children:crossing.group.children
    for(const mesh of decor)trimScenery(mesh,x,z)
   }
