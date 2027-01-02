@@ -1,7 +1,7 @@
 'use strict'
 const $=q=>document.querySelector(q)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
-const TAU=Math.PI*2, limit=1350, waveLength=45
+const TAU=Math.PI*2, limit=1350, waveLength=37, xpDurationScale=waveLength/45
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
@@ -132,7 +132,7 @@ function start(test,preview=false,sandbox=false){
  platform.sound()
  setFightSpeed(1)
  practice=0;quick=test;wave=test==='late'?12:test?7:1;time=spawnIn=kills=explosions=xp=noticeUntil=0
- level=test==='late'?18:test?9:1;need=test?85:24*density
+ level=test==='late'?18:test?9:1;need=test?85:Math.round(24*density*xpDurationScale)
  sector=random(TAU);recoil=0
  boss=focus=null;trial=null
  const campaign=!test&&!preview&&!sandbox,kit=loadout(campaign)
@@ -160,7 +160,7 @@ function notify(text){
 }
 function finish(win){
  panel('end',hero.demo?'ПОЛИГОН · '+hero.gun.name:trial?trial+' · '+hero.gun.name:quick==='late'?'ОРДА · 12':quick?'ДЕТОНАЦИЯ':districts[difficulty.number-1],win?(hero.unlocked?'Открыто · '+stageName(hero.unlocked):hero.unlocked===0?'Кампания пройдена':'Выжили'):'Герой пал',
- (fullRun()&&!hero.demo?'Орда ×'+density+' · Волна '+wave+'/15 · Боссы '+bossKills+(trial?'/1 · ':'/3 · '):'')+'Время '+Math.floor(time-(trial?630:0))+' с · Убито '+kills+' · Взрывов '+explosions+' · Уровень '+level+(hero.campaign?' · Заработано '+hero.earned+' кр. · Баланс '+wallet():''),
+ (fullRun()&&!hero.demo?'Орда ×'+density+' · Волна '+wave+'/15 · Боссы '+bossKills+(trial?'/1 · ':'/3 · '):'')+'Время '+Math.floor(time-(trial?14*waveLength:0))+' с · Убито '+kills+' · Взрывов '+explosions+' · Уровень '+level+(hero.campaign?' · Заработано '+hero.earned+' кр. · Баланс '+wallet():''),
  [...(hero.unlocked?[['Следующая карта',()=>enterDistrict(hero.unlocked)]]:[]),...(hero.campaign?[['Выбор карты',districtMenu,'alt']]:[]),['Ещё раз',()=>hero.demo?tryWeapon(hero.demo):trial?testBuild(trial,hero.weapon):practice?training(practice):start(quick)],...(trial?[['Другие сборки',()=>laboratory(hero.weapon),'alt']]:[]),...(hero.campaign||hero.demo?[['Магазин',shop]]:[]),['В меню',menu,'alt']])
  
 }

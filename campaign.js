@@ -215,7 +215,7 @@ for(const k of pairKeys){
 }
 function laboratory(id=profile.gun){
  const ids=Object.keys(weapons),next=ids[(ids.indexOf(id)+1)%ids.length]
- panel('options','ОРДА ×'+density+' · УРОВЕНЬ 20','Волна 15','Выживи 45 секунд и убей Колосса. Любое оружие без покупки, 19 карт, без улучшений магазина и наград.',[
+ panel('options','ОРДА ×'+density+' · УРОВЕНЬ 20','Волна 15','Выживи '+waveLength+' секунд и убей Колосса. Любое оружие без покупки, 19 карт, без улучшений магазина и наград.',[
   [weapons[id].name+' · сменить оружие',()=>laboratory(next),'alt'],
   ...Object.keys(builds).map(name=>[name,()=>testBuild(name,id)]),['Назад',menu,'alt']])
 }
@@ -224,7 +224,7 @@ function testBuild(name,id=profile.gun){
  hero.weapon=id;hero.gun=weapons[id];hero.reloadDuration=hero.gun.reload
  trial=name;wave=15;level=20;levels={...builds[name]};hero.hasPair=pairKeys.some(rank)
  hero.ammo=usingBow()?1:magSize()
- time=630;petState.next=645;nextSurge=638;nextMed=668
+ time=14*waveLength;petState.next=time+15;nextSurge=time+8;nextMed=time+38
  records=[];logWave();mobs=[]
  for(let i=0;i<36*density;i++)spawn(false,220+random(200))
  spawn(true,315);notify(name+' · Колосс')

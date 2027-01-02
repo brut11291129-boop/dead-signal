@@ -51,7 +51,7 @@ function advancePickups(dt){
 function offerLevel(){
  if(level>=20){xp=0;return}
  if(xp<need)return
- xp-=need;level++;need=quick?110:Math.round((22+level*13)*(fullRun()?density:1))
+ xp-=need;level++;need=quick?110:Math.round((22+level*13)*(fullRun()?density:1)*((hero.campaign||hero.preview)?xpDurationScale:1))
  signal('level',hero,1.47)
  choose()
 }

@@ -25,7 +25,7 @@
  let testRun
  function startStress(){
   start(false,false,true)
-  time=635;wave=15;level=20;hero.immune=3600;hero.hasPair=true
+  time=14*waveLength+5;wave=15;level=20;hero.immune=3600;hero.hasPair=true
   Object.assign(levels,{fire:3,crit:3,det:1,ice:3,storm:1,bolt:3,surge:1,pierce:3,rate:3,double:3,rail:1,volley:1,bounce:3})
   for(const key of Object.keys(pairs))levels[key]=1
   spawn(true,175)
