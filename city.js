@@ -161,6 +161,21 @@ function createCity(overlay){
   }
  }
  const liveFX=createLiveFX(T,scene,camera,tactical,crowd)
+ // Keep the player silhouette legible through roofs without cutting the facade.
+ const playerDepth={value:0},playerMaterials=new WeakSet()
+ function highlightPlayer(obj){
+  const m=obj.material
+  if(!m||playerMaterials.has(m))return
+  playerMaterials.add(m)
+  const base=m.onBeforeCompile,key=m.customProgramCacheKey()
+  m.customProgramCacheKey=()=>key+'-player-layer'
+  m.onBeforeCompile=function(shader,renderer){
+   base.call(this,shader,renderer)
+   shader.uniforms.playerDepth=playerDepth
+   shader.vertexShader='uniform float playerDepth;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z-=playerDepth*gl_Position.w;')
+  }
+  m.needsUpdate=true
+ }
  let crossing
  // Only static, world-space decorations. Keep original order and full geometry.
  // The camera translates without rotating. Cache projected bounds once per district.
@@ -264,6 +279,8 @@ function createCity(overlay){
   liveFX(officer,profile||mobile)
   crowd.end()
   for(const m of dynamic)uploadBatch(m)
+  playerDepth.value=difficulty.number===1?.18:0
+  officer.traverseVisible(highlightPlayer)
   renderer.render(scene,camera)
  }
  function markers(){
